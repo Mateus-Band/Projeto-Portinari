@@ -4,6 +4,12 @@ venv/
 env/
 ENV/
 
+# Segredos e chaves de API (nunca versionar)
+.env
+.env.*
+!.env.example
+*.key
+
 # Python / Bytecode / Cache
 __pycache__/
 *.py[cod]
@@ -35,6 +41,10 @@ Correspondencias/
 Imagens-Obras/
 Poemas-Livro/
 *.zip
+*.tar.gz
+*.parquet
+imagens_extraidas/
+frentes/analise_poemas/saida
 
 # Modelos locais pesados
 bertimbau-portinari/
