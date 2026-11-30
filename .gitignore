@@ -31,7 +31,8 @@ yarn-debug.log*
 
 # Dados locais privados e pesados (não versionados)
 dados/
-data/
+data/*
+!data/README.md
 Data/
 dados/privados/
 dados-brutos/
