@@ -1,0 +1,121 @@
+/* Tema compacto e horizontal para a apresentação de relatório de OCR */
+
+:root[data-type="presentation"] {
+  --delta-slide-pad: 2.5vh 3.5vw;
+}
+
+/* Oculta barra superior redundante para ganhar espaço vertical */
+:root[data-type="presentation"] .deck-topbar {
+  display: none !important;
+}
+
+/* Slide com layout enxuto e sem transbordamento */
+:root[data-type="presentation"] delta-slide {
+  padding: 2.2vh 3.2vw !important;
+  box-sizing: border-box !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+
+:root[data-type="presentation"] .slide-title {
+  font-size: clamp(19px, 2.1vw, 28px) !important;
+  line-height: 1.15 !important;
+  margin-bottom: 0.15em !important;
+}
+
+:root[data-type="presentation"] delta-subtitle {
+  display: block !important;
+  font-size: clamp(13px, 1.3vw, 17px) !important;
+  margin-top: -0.1em !important;
+  margin-bottom: 0.6em !important;
+  color: var(--delta-accent, #4f46e5) !important;
+  font-weight: 600 !important;
+}
+
+:root[data-type="presentation"] .slide-body {
+  font-size: clamp(12.5px, 1.25vw, 15.5px) !important;
+  line-height: 1.38 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Layout horizontal em colunas */
+:root[data-type="presentation"] delta-columns {
+  gap: 1.2vw !important;
+  align-items: stretch !important;
+}
+
+/* Caixas compactas e elegantes */
+:root[data-type="presentation"] delta-box {
+  margin: 0.25em 0 !important;
+  padding: 0.55em 0.85em !important;
+  border-radius: 6px !important;
+  font-size: 0.94em !important;
+  line-height: 1.35 !important;
+}
+
+:root[data-type="presentation"] delta-box .box-title {
+  font-size: 0.98em !important;
+  margin-bottom: 0.25em !important;
+  font-weight: 700 !important;
+}
+
+:root[data-type="presentation"] delta-list {
+  margin: 0.2em 0 !important;
+}
+
+:root[data-type="presentation"] delta-item {
+  margin-bottom: 0.22em !important;
+}
+
+/* Figuras com altura contida para não estourar a tela */
+:root[data-type="presentation"] delta-figure {
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+
+:root[data-type="presentation"] delta-figure .figure-frame {
+  background: transparent !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  border-radius: 6px !important;
+  padding: 4px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+:root[data-type="presentation"] delta-figure .figure-frame img {
+  width: auto !important;
+  max-width: 100% !important;
+  max-height: 56vh !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 0 auto !important;
+}
+
+:root[data-type="presentation"] delta-figure .figure-cap {
+  font-size: 11px !important;
+  margin-top: 4px !important;
+  color: #666 !important;
+}
+
+/* Tabelas compactas */
+:root[data-type="presentation"] table.t {
+  font-size: clamp(11.5px, 1.15vw, 14px) !important;
+  margin: 0.2em 0 !important;
+  width: 100% !important;
+}
+
+:root[data-type="presentation"] table.t th,
+:root[data-type="presentation"] table.t td {
+  padding: 5px 8px !important;
+  line-height: 1.3 !important;
+}
+
+/* Destaques em texto */
+:root[data-type="presentation"] mark,
+:root[data-type="presentation"] delta-mark {
+  background: #fef08a !important;
+  color: #854d0e !important;
+  padding: 0 3px !important;
+  border-radius: 2px !important;
+  font-weight: 600 !important;
+}

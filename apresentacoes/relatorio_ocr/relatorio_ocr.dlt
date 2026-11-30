@@ -1,0 +1,195 @@
+<document lang="pt-BR" type="presentation" theme="tema.css" theme-accent="indigo">
+  <title>Relatório de Processamento: OCR e Alinhamento do Acervo Epistolar</title>
+  <progress/>
+
+  <!-- SLIDE 1: CONTEXTO E ARQUITETURA -->
+  <slide id="slide:contexto">
+    <title>Pipeline de OCR das Correspondências</title>
+    <subtitle>Contexto institucional, privacidade e infraestrutura local</subtitle>
+    <columns>
+      <column width="1">
+        <box type="note">
+          <title>Dimensão do Acervo</title>
+          <list>
+            <item><strong>5.528 páginas</strong> no acervo documental.</item>
+            <item><strong>3.314</strong> manuscritas, <strong>2.099</strong> datilografadas e <strong>115</strong> com imagens/anexos.</item>
+            <item><strong>4.147</strong> documentos históricos catalogados em <c>metadados.csv</c>.</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box type="tip">
+          <title>Privacidade Absoluta</title>
+          <list>
+            <item><strong>100% On-Premises:</strong> documentos inéditos e privados mantidos em isolamento.</item>
+            <item><strong>Sem APIs externas:</strong> nenhuma informação trafega para servidores de terceiros.</item>
+            <item><strong>Governança de dados:</strong> alinhada às diretrizes do Projeto Portinari.</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box color="slate">
+          <title>Infraestrutura Local</title>
+          <list>
+            <item><strong>Hardware:</strong> workstation local com GPU NVIDIA RTX A4500 (20 GB VRAM).</item>
+            <item><strong>Servidor:</strong> runtime vLLM com modelos da família Qwen.</item>
+            <item><strong>Rendimento:</strong> ~8 a 16 páginas em paralelo.</item>
+          </list>
+        </box>
+      </column>
+    </columns>
+  </slide>
+
+  <!-- SLIDE 2: PASSADA 1 - VISÃO -->
+  <slide id="slide:passada1">
+    <title>Passada 1: Extração Visual em Lote</title>
+    <subtitle>Desacoplamento estrito entre decodificação visual e normalização semântica</subtitle>
+    <columns>
+      <column width="1">
+        <box type="note">
+          <title>Princípio Paleográfico</title>
+          <list>
+            <item>O modelo de visão decodifica estritamente o que está no papel.</item>
+            <item>Proibido adivinhar: demarcação com <c>[ilegível]</c> e <c>[palavra?]</c>.</item>
+            <item>Desconsideração ativa de transparência do verso (<em>bleed-through</em>).</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box type="tip">
+          <title>Camadas Geradas</title>
+          <list>
+            <item><strong>Texto Diplomático:</strong> transcrição linha a linha com grafia original.</item>
+            <item><strong>Metadados Físicos:</strong> leitura de carimbos <c>CO-xxxx</c> e timbres.</item>
+            <item><strong>Campos Brutos:</strong> data literal, localidade, saudação e assinatura.</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box color="slate">
+          <title>Volume Processado</title>
+          <list>
+            <item><strong>3.809 registros</strong> em <c>OCR_normalizado.jsonl</c>.</item>
+            <item><strong>3.990 páginas</strong> processadas até o momento.</item>
+            <item>Base consolidada para auditoria cruzada.</item>
+          </list>
+        </box>
+      </column>
+    </columns>
+  </slide>
+
+  <!-- SLIDE 3: AUDITORIA E DIAGNÓSTICO -->
+  <slide id="slide:auditoria">
+    <title>Auditoria: Diagnóstico de Divergências</title>
+    <subtitle>Ordenação numérica do JSONL e cruzamento sistemático com metadados</subtitle>
+    <columns>
+      <column width="3">
+        <table>
+          <header>
+            <column>Divergência</column>
+            <column>Causa no OCR Visual</column>
+            <column>Impacto Identificado</column>
+          </header>
+          <row>
+            <column><strong>Carimbos com Confusão</strong></column>
+            <column>Leitura de caracteres afins (<c>H &gt; 4</c>, <c>G &gt; 6</c>, <c>00- &gt; CO-</c>)</column>
+            <column>Deslocamento do ID (ex.: <c>CO-2H79</c> $\implies$ <c>CO_2479</c>).</column>
+          </row>
+          <row>
+            <column><strong>Fusão Indevida de Páginas</strong></column>
+            <column>Agrupamento heurístico antecipado por código</column>
+            <column>Páginas de cartas distintas unidas no mesmo registro.</column>
+          </row>
+          <row>
+            <column><strong>Documentos Órfãos</strong></column>
+            <column>Etiqueta ausente ou apagada na imagem (<c>ARQ_...</c>)</column>
+            <column>217 registros sem ID (179 com textos completos a vincular).</column>
+          </row>
+          <row>
+            <column><strong>Assinaturas Informais</strong></column>
+            <column>Signatários assinando apenas prenome ou apelido</column>
+            <column>Divergência com o nome canônico do catálogo.</column>
+          </row>
+        </table>
+      </column>
+      <column width="2">
+        <box type="note">
+          <title>Ação Imediata Concluída</title>
+          <list>
+            <item><strong>Ordenação Numérica:</strong> Todos os 3.809 registros de <c>OCR_normalizado.jsonl</c> foram reordenados pelo número real da correspondência.</item>
+            <item><strong>Isolamento dos Órfãos:</strong> Documentos sem código foram movidos para o final, ordenados por arquivo para tratamento em lote.</item>
+          </list>
+        </box>
+      </column>
+    </columns>
+  </slide>
+
+  <!-- SLIDE 4: ESTUDO DE CASO CO_2548 (LAYOUT HORIZONTAL EM 3 COLUNAS) -->
+  <slide id="slide:exemplo-co2548">
+    <title>Estudo de Caso: Carta CO_2548</title>
+    <subtitle>Comparação horizontal direta: manuscrito original, texto do OCR e metadados oficiais</subtitle>
+    <columns>
+      <column width="2">
+        <figure src="assets/co_2548.jpeg" alt="Manuscrito CO_2548">
+          <caption>Manuscrito original (Rio, 24/02/1947). Carimbo: <c>co - 2548</c>.</caption>
+        </figure>
+      </column>
+      <column width="3">
+        <box type="note">
+          <title>Texto Normalizado pelo OCR (Passada 1)</title>
+          <em>"Caro Portinari, a mais agradável notícia recebida, além daquela que diz respeito à boa saúde de Vós, é de saber que andou pintando muito e pensa voltar ao Rio com o material para realizar uma exposição. Isto seria mesmo uma excelente resposta para quem acha a política prejudicial à pintura. Assim, os palpites andam soltos e muitos, agora especialmente, têm carinhos para com o artista e <mark>fêmen</mark> de que Ele acabe se esquecendo da Arte! Porque não pensar, simplesmente, que tua experiência política poderia acrescentar, se possível, o lado humano de tua expressão pictórica? Eis o que pensam os teus amigos. Até breve, até o <mark>prazo</mark> de dar a Vós todos um grande abraço, <mark>Taliot</mark>. Rio, 24.2.47."</em>
+        </box>
+      </column>
+      <column width="2">
+        <box type="tip">
+          <title>Metadados Oficiais (metadados.csv)</title>
+          <list>
+            <item><strong>id_doc:</strong> <c>CO_2548</c></item>
+            <item><strong>remetente:</strong> Lelio Landucci</item>
+            <item><strong>destinatario:</strong> Maria Portinari</item>
+            <item><strong>data:</strong> 24/02/1947 | <strong>tipo:</strong> Carta</item>
+            <item><strong>memo_resumo:</strong> <em>"Mostra-se entusiasmado com a notícia de que Portinari havia pintado muito em Brodowski, e que voltaria com material suficiente para uma exposição. Vê isso como excelente resposta a quem achava que a política atrapalharia a pintura. Dedeca informa que vai preparar a casa para recebê-los."</em></item>
+          </list>
+        </box>
+      </column>
+    </columns>
+  </slide>
+
+  <!-- SLIDE 5: ALINHAMENTO EM ANDAMENTO -->
+  <slide id="slide:alinhamento">
+    <title>Alinhamento em Andamento (Passada 2)</title>
+    <subtitle>Reaproveitamento inteligente do modelo em modo texto via metadados</subtitle>
+    <columns>
+      <column width="1">
+        <box type="tip">
+          <title>Modo Texto (Sem Reprocessar Imagens)</title>
+          <list>
+            <item>Execução do LLM local em modo puramente textual.</item>
+            <item>Processamento ultrarrápido: poucos minutos para todo o acervo.</item>
+            <item>Economia drástica de computação de visão computacional.</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box type="note">
+          <title>Desambiguação e Órfãos</title>
+          <list>
+            <item><strong>Normalização de Nomes:</strong> a assinatura <c>"Taliot"</c> vira <strong>Lelio Landucci</strong>.</item>
+            <item><strong>Resolução dos 179 Órfãos:</strong> busca semântica cruzando texto com <c>memo_resumo</c>.</item>
+            <item><strong>Desagrupamento:</strong> separação de cartas indevidamente fundidas.</item>
+          </list>
+        </box>
+      </column>
+      <column width="1">
+        <box color="slate">
+          <title>Preservação e Entrega</title>
+          <list>
+            <item><strong>Texto Diplomático:</strong> 100% inalterado (valor arquivístico).</item>
+            <item><strong>Camada Normalizada:</strong> padronizada para NLP e grafos.</item>
+            <item><strong>Resultado Final:</strong> geração de <c>OCR_alinhado.jsonl</c>.</item>
+          </list>
+        </box>
+      </column>
+    </columns>
+  </slide>
+</document>

@@ -1,14 +1,12 @@
 # Apresentações e Exposições
 
-Este diretório é reservado para notebooks, scripts de visualização e materiais computacionais preparados especificamente para bancas, congressos, apresentações acadêmicas e exposições públicas do Projeto Portinari.
+Guarde aqui notebooks, slides e scripts feitos para bancas, congressos e exposições do Projeto Portinari.
 
----
+## Organização
 
-## Organização Sugerida
+Crie uma subpasta por evento no formato `AAAA-MM_nome_evento/`:
 
-Crie uma subpasta para cada evento ou apresentação no formato `AAAA-MM_nome_evento/`:
-
-```
+```text
 apresentacoes/
 └── 2026-11_banca_ted/
     ├── README.md

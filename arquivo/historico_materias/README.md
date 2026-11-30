@@ -1,10 +1,9 @@
-# Histórico de Matérias (Notícias G1)
+# Histórico de Matérias (G1)
 
-O dataset `Historico_de_materias.csv` (~32MB) contém o histórico arquivado de matérias jornalísticas e foi realocado para o **Google Drive** do Projeto Portinari.
+O arquivo `Historico_de_materias.csv` (~32 MB) guarda o recorte de notícias sobre Portinari e fica no **Google Drive** do projeto, fora do Git.
 
----
+## Como baixar
 
-## Como Obter os Dados
-* Solicite acesso à pasta do Google Drive do projeto via e-mail institucional.
-* Baixe o arquivo e posicione-o em `data/Historico_de_materias.csv` ou nesta pasta localmente.
-* Este arquivo está listado no `.gitignore` e não deve ser comitado no GitHub.
+1. Peça acesso ao Drive pelo e-mail institucional.
+2. Salve o CSV em `data/Historico_de_materias.csv` ou nesta pasta.
+3. Não remova o arquivo do `.gitignore`.

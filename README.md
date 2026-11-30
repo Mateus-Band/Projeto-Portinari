@@ -1,122 +1,90 @@
 # Projeto Portinari
 
-Projeto de Tema de Estudo Dirigido (TED) da graduação com foco na análise computacional, estatística e de visão computacional sobre o acervo artístico, literário e documental de Cândido Portinari.
+Repositório do Tema de Estudo Dirigido (TED) sobre o acervo de pinturas, poemas e cartas de Cândido Portinari. O código fica dividido em frentes independentes dentro de `frentes/` e compartilha utilitários pelo pacote `portinari` em `src/portinari/`.
 
-O repositório é organizado de forma modular em frentes de pesquisa integradas por uma biblioteca central compartilhada (`portinari`).
-
----
-
-## Política de Dados e Google Drive
+## Dados e Google Drive
 
 > [!IMPORTANT]
-> **Nenhum arquivo de dados ou imagem é versionado no GitHub.**
-> Todas as bases de metadados, textos de poemas, cartas e imagens de pinturas residem exclusivamente na pasta institucional do **Google Drive** do Projeto Portinari por motivos de privacidade e direitos de acervo.
+> **Não envie dados nem imagens para o GitHub.**
+> Metadados, textos dos poemas, correspondências e pinturas ficam na pasta do Google Drive do projeto por direitos de acervo e privacidade.
 
-### Como Obter e Configurar os Dados
+### Como baixar os dados
 
-Para que os scripts e notebooks funcionem na sua máquina:
-
-1. **Acesso:** Solicite acesso à pasta do Google Drive do projeto via e-mail institucional (`al.mateus.torres@impatech.edu.br`).
-2. **Posicionamento:** Baixe a pasta de dados e posicione-a na raiz do projeto com o nome **`data/`** (essa pasta já está no `.gitignore` e não será enviada ao GitHub).
-3. **Opção com rclone (Recomendado para manter atualizado):**
+1. Peça acesso à pasta do Drive pelo e-mail institucional (`al.mateus.torres@impatech.edu.br`).
+2. Baixe o conteúdo para `data/` na raiz do repositório (o `.gitignore` já bloqueia essa pasta).
+3. Para manter a cópia sincronizada via `rclone`:
    ```bash
-   # Configurar remote no rclone (ex: 'portinari_drive') e sincronizar:
    rclone sync portinari_drive:Projeto-Portinari/data data/
    ```
 
-A estrutura esperada dentro de `data/` é:
+Estrutura esperada em `data/`:
+
 ```text
 data/
-├── brutos/                 # obras.json
-├── processados/            # obras.csv, obras_limpo.json, obras_cores.csv, correspondencias.csv
-├── poemas/                 # poemas.csv, poemas_com_obras.csv, portuguese-poems.csv
-└── imagens/                # Imagens das obras (quando necessário)
+├── brutos/       # obras.json
+├── processados/  # obras.csv, obras_limpo.json, obras_cores.csv, correspondencias.csv
+├── poemas/       # poemas.csv, poemas_com_obras.csv, portuguese-poems.csv
+└── imagens/      # imagens das obras
 ```
 
----
-
-## Estrutura do Repositório
+## Estrutura do repositório
 
 ```text
 projeto-portinari/
-├── README.md                   # Apresentação do projeto e guia de uso
-├── CONTRIBUTING.md             # Padrões de branches, sincronização e PRs
-├── pyproject.toml              # Configuração do projeto e dependências (uv/pip)
-├── requirements.txt            # Dependências em formato pip tradicional
-├── .gitignore                  # Ignora data/, dados/, imagens e PDFs
-├── assets/                     # Identidade visual e imagens do projeto
-│
-├── src/portinari/              # Pacote Python compartilhado
-│   ├── caminhos.py             # Caminhos padronizados com detecção automática de data/
-│   ├── dados.py                # Funções de carregamento (obras, poemas, correspondências)
-│   └── cores/                  # Módulos centrais de extração e análise cromática
-│
-├── frentes/                    # Frentes de trabalho ativas
-│   ├── coleta/                 # Scraper Puppeteer (Node.js) e tratamento das obras
-│   ├── cores/                  # Identificação de paletas cromáticas, amostras e experimentos
-│   ├── poemas/                 # Análise morfológica descritiva e classificador BERTimbau
-│   ├── duplicatas/             # Detecção e tratamento de duplicatas
-│   ├── correspondencias/       # Análise de correspondências e cartas (em estruturação)
-│   └── ocr/                    # Reconhecimento óptico de manuscritos (futuro)
-│
-├── apresentacoes/              # Notebooks preparados para exposições e bancas
-├── arquivo/                    # Frentes e experimentos históricos preservados
-└── data/                       # [NÃO VERSIONADO] Pasta local com os dados do Drive
+├── README.md
+├── CONTRIBUTING.md       # fluxo de branches, sincronização e PRs
+├── pyproject.toml        # dependências e configuração do pacote
+├── uv.lock
+├── .gitignore
+├── assets/               # logo e identidade visual
+├── src/portinari/        # pacote Python compartilhado
+│   ├── caminhos.py       # caminhos relativos à raiz e à pasta data/
+│   ├── dados.py          # loaders de obras, poemas e correspondências
+│   └── cores/            # extração de paletas e análise cromática
+├── frentes/              # frentes de pesquisa
+│   ├── coleta/           # scraper em Node.js/Puppeteer e limpeza das obras
+│   ├── cores/            # paletas cromáticas, amostras e mosaicos
+│   ├── poemas/           # análise morfológica, coocorrência e classificador BERTimbau
+│   ├── analise_poemas/   # pipeline comparativo de modelos de PLN
+│   ├── duplicatas/       # auditoria de FCO e número CR
+│   ├── correspondencias/ # exploração das cartas e telegramas
+│   └── ocr/              # transcrição de manuscritos
+├── apresentacoes/        # slides e notebooks para exposições e bancas
+├── arquivo/              # experimentos antigos preservados
+└── data/                 # [fora do Git] cópia local do Drive
 ```
 
----
+## Frentes de pesquisa
 
-## Frentes de Pesquisa
+* **Coleta (`frentes/coleta/`):** scraper em Node.js com Puppeteer para baixar metadados e URLs de imagens do portal Portinari, seguido por notebooks de limpeza.
+* **Cores (`frentes/cores/`):** extração de cores predominantes com OpenCV, NumPy e Scikit-Learn (K-means, Mean Shift e binning em HSV) e visualizações por obra e década.
+* **Poemas (`frentes/poemas/` e `frentes/analise_poemas/`):** análise morfossintática com spaCy, matriz de coocorrência, nuvens de palavras e fine-tuning do BERTimbau (`neuralmind/bert-base-portuguese-cased`) para estilometria.
+* **Duplicatas (`frentes/duplicatas/`):** checagem de identificadores FCO, número CR e registros repetidos no catálogo.
 
-### 1. Coleta e Tratamento de Obras (`frentes/coleta/`)
-* **Scraper:** Desenvolvido em Node.js com Puppeteer para coletar metadados e URLs de imagens do portal do Projeto Portinari.
-* **Tratamento:** Notebooks de normalização de dados curatoriais, dimensões físicas e padronização.
+## Ambiente
 
-### 2. Identificação de Cores (`frentes/cores/`)
-* Módulos em Python utilizando OpenCV, NumPy e Scikit-Learn para quantificação de cores predominantes via K-means, Mean Shift e binning no espaço de cores HSV.
-* Notebooks de visualização e paletas por obra e por década.
-
-### 3. Poemas de Portinari (`frentes/poemas/`)
-* **Descritiva:** Análise morfossintática com spaCy, coocorrência de termos, frequências lexicais e nuvens de palavras.
-* **Classificador LLM:** Treinamento e ajuste fino do modelo **BERTimbau** (`neuralmind/bert-base-portuguese-cased`) para classificação e estilometria dos poemas.
-
-### 4. Análise de Duplicatas (`frentes/duplicatas/`)
-* Auditoria dos identificadores FCO, número CR e duplicatas de registros no acervo.
-
----
-
-## Instalação e Ambiente
-
-### Usando uv (Ferramenta Padrão do Projeto)
-O projeto utiliza o `uv` para o gerenciamento ultrarrápido de dependências, garantindo que todos utilizem a mesma versão através do `pyproject.toml` e `uv.lock`.
+Usamos `uv` com `pyproject.toml` e `uv.lock` para manter as mesmas versões de pacotes em todas as máquinas:
 
 ```bash
-# Sincroniza e instala o ambiente virtual com as dependências do projeto e o pacote portinari localmente:
 uv sync
-
-# Para rodar scripts, análises ou o jupyter usando o ambiente configurado:
 uv run jupyter notebook
 ```
 
----
+## Pacote `portinari`
 
-## Como Utilizar o Pacote `portinari`
-
-Em qualquer script ou notebook do repositório, você pode carregar as bases e caminhos diretamente sem se preocupar com diretórios absolutos locais:
+Importe o pacote em qualquer script ou notebook para ler as bases sem caminhos fixos de máquina:
 
 ```python
 import portinari
 
-# Carregar DataFrames automaticamente da pasta data/ local:
 df_obras = portinari.carregar_obras()
 df_cores = portinari.carregar_obras_cores()
 df_poemas = portinari.carregar_poemas()
 df_cartas = portinari.carregar_correspondencias()
 
-# Acessar caminhos universais:
 print(portinari.caminhos.RAIZ)
-print(portinari.caminhos.DADOS_DIR)    # Aponta automaticamente para a pasta data/
+print(portinari.caminhos.DADOS_DIR)
 print(portinari.caminhos.IMAGENS_DIR)
 ```
 
-Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para conhecer as diretrizes de branches e Pull Requests.
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) para regras de branches e Pull Requests.

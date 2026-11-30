@@ -1,10 +1,8 @@
 # Frente: Correspondências
 
-Esta frente é dedicada à análise textual, estilométrica e de redes das correspondências (cartas e telegramas) de Cândido Portinari.
+Análise textual, estilométrica e de redes sobre as cartas e telegramas de Cândido Portinari.
 
----
+## Estado atual
 
-## Status
-* **Planejada / Em estruturação inicial.**
-* Contém o notebook exploratório preliminar `Correspondencias.ipynb`.
-* Metadados disponíveis em `dados/processados/correspondencias.csv`.
+* Notebook exploratório inicial em `Correspondencias.ipynb`.
+* Metadados tabulares em `data/processados/correspondencias.csv` (Google Drive).
