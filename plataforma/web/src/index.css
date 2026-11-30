@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  /*   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif; */
+  --font-sans: "Libre Baskerville", ui-serif, Georgia, serif;
+
+  --color-papel: #f5f2eb;
+  --color-cartao: #ffffff;
+  --color-borda: #ded8cc;
+  --color-tinta: #18181b;
+  --color-tinta-suave: #525049;
+
+  --color-marinho: #121b26;
+  --color-marinho-topo: #172230;
+  --color-marinho-card: #1d2a3b;
+  --color-marinho-borda: #29384d;
+  --color-marinho-texto: #f1f5f9;
+  --color-marinho-suave: #94a3b8;
+
+  --color-explorador: #1a6fb5;
+  --color-explorador-claro: #e3eff9;
+  --color-estudio: #c2590a;
+  --color-estudio-claro: #fbeedd;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.titulo-editorial {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-explorador);
+  outline-offset: 2px;
+}
+
+.superficie-marinho :focus-visible {
+  outline-color: #f8fafc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
