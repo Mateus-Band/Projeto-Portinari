@@ -13,7 +13,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 
 # Diretório local de dados (sincronizado do Google Drive e ignorado pelo git)
-# Procura prioritariamente pela pasta 'data/', com fallback para legados 'dados/' ou 'Data/'
+# Procura pela pasta 'data/', com fallback para legados 'dados/' ou 'Data/'
 if (RAIZ / "data").exists():
     DADOS_DIR = RAIZ / "data"
 elif (RAIZ / "dados").exists():
@@ -23,15 +23,49 @@ elif (RAIZ / "Data").exists():
 else:
     DADOS_DIR = RAIZ / "data"
 
-DADOS_BRUTOS_DIR = DADOS_DIR / "brutos"
-DADOS_PROCESSADOS_DIR = DADOS_DIR / "processados"
-DADOS_POEMAS_DIR = DADOS_DIR / "poemas"
+
+def _resolver(novo: Path, *legados: Path) -> Path:
+    """Retorna `novo` se existir ou nenhum legado existir; senão, o primeiro legado existente."""
+    if novo.exists():
+        return novo
+    for legado in legados:
+        if legado.exists():
+            return legado
+    return novo
+
+
+ACERVOS_DIR = DADOS_DIR / "acervos"
+REFERENCIAS_DIR = DADOS_DIR / "referencias"
+
+
+def obter_acervo_dir(slug: str = "portinari") -> Path:
+    """Retorna o diretório raiz de um acervo dentro de `data/acervos/`."""
+    return ACERVOS_DIR / slug
+
+
+PORTINARI_ACERVO_DIR = obter_acervo_dir("portinari")
+
+DADOS_BRUTOS_DIR = _resolver(PORTINARI_ACERVO_DIR / "obras" / "brutos", DADOS_DIR / "brutos")
+DADOS_PROCESSADOS_DIR = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "processados", DADOS_DIR / "processados"
+)
+DADOS_POEMAS_DIR = _resolver(PORTINARI_ACERVO_DIR / "poemas" / "processados", DADOS_DIR / "poemas")
+DADOS_CORRESPONDENCIAS_DIR = _resolver(
+    PORTINARI_ACERVO_DIR / "correspondencias" / "processados", DADOS_DIR / "processados"
+)
+DADOS_OCR_DIR = _resolver(PORTINARI_ACERVO_DIR / "correspondencias" / "ocr", DADOS_DIR / "ocr")
 DADOS_PRIVADOS_DIR = DADOS_DIR / "privados"
+
+MODELOS_DIR = _resolver(PORTINARI_ACERVO_DIR / "modelos", RAIZ / "bertimbau-portinari")
+BERTIMBAU_PORTINARI_DIR = _resolver(
+    MODELOS_DIR / "bertimbau_portinari", RAIZ / "bertimbau-portinari"
+)
 
 ASSETS_DIR = RAIZ / "assets"
 FRENTES_DIR = RAIZ / "frentes"
 ARQUIVO_DIR = RAIZ / "arquivo"
 APRESENTACOES_DIR = RAIZ / "apresentacoes"
+PLATAFORMA_DIR = RAIZ / "plataforma"
 
 # Frentes ativas
 COLETA_DIR = FRENTES_DIR / "coleta"
@@ -42,34 +76,67 @@ CORRESPONDENCIAS_DIR = FRENTES_DIR / "correspondencias"
 OCR_DIR = FRENTES_DIR / "ocr"
 
 # Arquivos de metadados das obras
-OBRAS_BRUTO_JSON = DADOS_BRUTOS_DIR / "obras.json"
-OBRAS_CSV = DADOS_PROCESSADOS_DIR / "obras.csv"
-OBRAS_LIMPO_JSON = DADOS_PROCESSADOS_DIR / "obras_limpo.json"
-OBRAS_CORES_CSV = DADOS_PROCESSADOS_DIR / "obras_cores.csv"
-CORRESPONDENCIAS_CSV = DADOS_PROCESSADOS_DIR / "correspondencias.csv"
+OBRAS_BRUTO_JSON = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "brutos" / "obras.json", DADOS_DIR / "brutos" / "obras.json"
+)
+OBRAS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "processados" / "obras.csv",
+    DADOS_DIR / "processados" / "obras.csv",
+)
+OBRAS_LIMPO_JSON = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "processados" / "obras_limpo.json",
+    DADOS_DIR / "processados" / "obras_limpo.json",
+)
+OBRAS_CORES_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "processados" / "obras_cores.csv",
+    DADOS_DIR / "processados" / "obras_cores.csv",
+)
 
-# Arquivos de poemas
-POEMAS_CSV = DADOS_POEMAS_DIR / "poemas.csv"
-POEMAS_COM_OBRAS_CSV = DADOS_POEMAS_DIR / "poemas_com_obras.csv"
-POEMAS_PRINCIPAIS_CSV = DADOS_POEMAS_DIR / "poemas_principais.csv"
-PORTUGUESE_POEMS_CSV = DADOS_POEMAS_DIR / "portuguese-poems.csv"
-POEMAS_PALAVRAS_CSV = DADOS_POEMAS_DIR / "poemas_palavras.csv"
+# Arquivos de correspondências e OCR
+CORRESPONDENCIAS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "correspondencias" / "processados" / "correspondencias.csv",
+    DADOS_DIR / "processados" / "correspondencias.csv",
+)
+OCR_NORMALIZADO_JSONL = _resolver(
+    PORTINARI_ACERVO_DIR / "correspondencias" / "ocr" / "OCR_normalizado.jsonl",
+    DADOS_DIR / "ocr" / "OCR_normalizado.jsonl",
+)
+OCR_ALINHADO_JSONL = _resolver(
+    PORTINARI_ACERVO_DIR / "correspondencias" / "ocr" / "OCR_alinhado.jsonl",
+    DADOS_DIR / "ocr" / "OCR_alinhado.jsonl",
+)
+
+# Arquivos de poemas e referências
+POEMAS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "poemas" / "processados" / "poemas.csv",
+    DADOS_DIR / "poemas" / "poemas.csv",
+)
+POEMAS_COM_OBRAS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "poemas" / "processados" / "poemas_com_obras.csv",
+    DADOS_DIR / "poemas" / "poemas_com_obras.csv",
+)
+POEMAS_PRINCIPAIS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "poemas" / "processados" / "poemas_principais.csv",
+    DADOS_DIR / "poemas" / "poemas_principais.csv",
+)
+POEMAS_PALAVRAS_CSV = _resolver(
+    PORTINARI_ACERVO_DIR / "poemas" / "processados" / "poemas_palavras.csv",
+    DADOS_DIR / "poemas" / "poemas_palavras.csv",
+)
+PORTUGUESE_POEMS_CSV = _resolver(
+    REFERENCIAS_DIR / "portuguese-poems.csv", DADOS_DIR / "poemas" / "portuguese-poems.csv"
+)
 
 # Imagens e documentos locais das obras (não versionados no git)
-if (DADOS_DIR / "imagens").exists():
-    IMAGENS_DIR = DADOS_DIR / "imagens"
-elif (RAIZ / "dados-brutos" / "Imagens-Obras").exists():
-    IMAGENS_DIR = RAIZ / "dados-brutos" / "Imagens-Obras"
-elif (RAIZ / "Data" / "imagens").exists():
-    IMAGENS_DIR = RAIZ / "Data" / "imagens"
-else:
-    IMAGENS_DIR = DADOS_DIR / "imagens"
-
-if (DADOS_DIR / "documentos").exists():
-    DOCUMENTOS_DIR = DADOS_DIR / "documentos"
-elif (RAIZ / "dados-brutos" / "Correspondencias").exists():
-    DOCUMENTOS_DIR = RAIZ / "dados-brutos" / "Correspondencias"
-elif (RAIZ / "Data").exists():
-    DOCUMENTOS_DIR = RAIZ / "Data"
-else:
-    DOCUMENTOS_DIR = DADOS_DIR / "documentos"
+IMAGENS_DIR = _resolver(
+    PORTINARI_ACERVO_DIR / "obras" / "imagens",
+    DADOS_DIR / "imagens",
+    RAIZ / "dados-brutos" / "Imagens-Obras",
+    RAIZ / "Data" / "imagens",
+)
+DOCUMENTOS_DIR = _resolver(
+    PORTINARI_ACERVO_DIR / "correspondencias" / "imagens",
+    DADOS_DIR / "documentos",
+    RAIZ / "dados-brutos" / "Correspondencias",
+    RAIZ / "Data",
+)

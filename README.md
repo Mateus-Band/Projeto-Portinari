@@ -14,17 +14,25 @@ Repositório do Tema de Estudo Dirigido (TED) sobre o acervo de pinturas, poemas
 2. Baixe o conteúdo para `data/` na raiz do repositório (o `.gitignore` já bloqueia essa pasta).
 3. Para manter a cópia sincronizada via `rclone`:
    ```bash
+   # Cópia completa:
    rclone sync portinari_drive:Projeto-Portinari/data data/
+
+   # Cópia leve sem pastas de imagens pesadas:
+   rclone sync portinari_drive:Projeto-Portinari/data data/ --exclude "**/imagens/**" --exclude "**/imagens_livro/**"
    ```
 
 Estrutura esperada em `data/`:
 
 ```text
 data/
-├── brutos/       # obras.json
-├── processados/  # obras.csv, obras_limpo.json, obras_cores.csv, correspondencias.csv
-├── poemas/       # poemas.csv, poemas_com_obras.csv, portuguese-poems.csv
-└── imagens/      # imagens das obras
+├── acervos/
+│   └── portinari/
+│       ├── manifesto.json
+│       ├── obras/            # brutos/, processados/, imagens/
+│       ├── poemas/           # brutos/, processados/, imagens_livro/
+│       ├── correspondencias/ # processados/, ocr/, imagens/
+│       └── modelos/          # pesos locais opcionais (ex: bertimbau_portinari/)
+└── referencias/              # portuguese-poems.csv
 ```
 
 ## Estrutura do repositório
@@ -39,8 +47,9 @@ projeto-portinari/
 ├── assets/               # logo e identidade visual
 ├── src/portinari/        # pacote Python compartilhado
 │   ├── caminhos.py       # caminhos relativos à raiz e à pasta data/
-│   ├── dados.py          # loaders de obras, poemas e correspondências
+│   ├── dados.py          # loaders de obras, poemas, correspondências e OCR
 │   └── cores/            # extração de paletas e análise cromática
+├── plataforma/           # API REST (FastAPI) e interface web (React + Vite)
 ├── frentes/              # frentes de pesquisa
 │   ├── coleta/           # scraper em Node.js/Puppeteer e limpeza das obras
 │   ├── cores/            # paletas cromáticas, amostras e mosaicos
@@ -81,6 +90,7 @@ df_obras = portinari.carregar_obras()
 df_cores = portinari.carregar_obras_cores()
 df_poemas = portinari.carregar_poemas()
 df_cartas = portinari.carregar_correspondencias()
+ocr = portinari.carregar_ocr_correspondencias()
 
 print(portinari.caminhos.RAIZ)
 print(portinari.caminhos.DADOS_DIR)

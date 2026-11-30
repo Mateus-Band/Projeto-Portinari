@@ -5,4 +5,4 @@ Análise textual, estilométrica e de redes sobre as cartas e telegramas de Cân
 ## Estado atual
 
 * Notebook exploratório inicial em `Correspondencias.ipynb`.
-* Metadados tabulares em `data/processados/correspondencias.csv` (Google Drive).
+* Metadados tabulares em `data/acervos/portinari/correspondencias/processados/correspondencias.csv` (Google Drive).
