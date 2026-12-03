@@ -7,6 +7,7 @@ const TITULOS: Record<string, string> = {
   '/poemas': 'Poemas',
   '/cartas': 'Cartas e OCR',
   '/obras': 'Obras e Cores',
+  '/musicalizacao': 'Musicalização',
   '/estudio': 'Estúdio de Análise',
 }
 

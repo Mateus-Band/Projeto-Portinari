@@ -8,6 +8,7 @@ import VisaoGeral from './pages/VisaoGeral'
 const Poemas = lazy(() => import('./pages/Poemas'))
 const Cartas = lazy(() => import('./pages/Cartas'))
 const ObrasCores = lazy(() => import('./pages/ObrasCores'))
+const Musicalizacao = lazy(() => import('./pages/Musicalizacao'))
 const Estudio = lazy(() => import('./pages/Estudio'))
 
 export default function App() {
@@ -38,6 +39,14 @@ export default function App() {
               element={
                 <Suspense fallback={<BlocoCarregamento rotulo="Carregando galeria de obras..." />}>
                   <ObrasCores />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/musicalizacao"
+              element={
+                <Suspense fallback={<BlocoCarregamento rotulo="Carregando módulo de musicalização..." />}>
+                  <Musicalizacao />
                 </Suspense>
               }
             />

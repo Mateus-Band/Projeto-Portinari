@@ -76,7 +76,17 @@ A plataforma se adapta ao hardware disponível na máquina sem quebrar rotas:
 
 * **Sempre ativos em CPU:** estatísticas lexicais e morfológicas (`spaCy`), cálculo de centralidade, comunidades e caminhos mínimos de Dijkstra (`NetworkX`), dashboards de correspondências, leitura dos registros de OCR e extração de paletas (`OpenCV` + `scikit-learn`).
 * **Ativo sob presença de pesos (~435 MB em CPU ou GPU):** o classificador autoral BERTimbau em `modelos/bertimbau_portinari/` usa carregamento *lazy singleton* via `transformers` na primeira requisição. Quando a pasta de pesos não existir no disco, a rota retorna os 941 resultados pré-computados (`val_resultados.csv` + `resultados_teste.csv`) e a matriz de confusão, e a interface desabilita o campo de predição de texto livre com aviso explicativo.
-* **Apenas leitura local (ou GPU remota opcional):** os pesos do Qwen (6 GB a 17 GB) ficam fora da plataforma web. A API lê os resultados pré-processados em `OCR_alinhado.jsonl` (com fallback para `OCR_normalizado.jsonl`) e serve a imagem original de `correspondencias/imagens/` para conferência visual.
+* **Apenas leitura local (ou GPU remota opcional):** os pesos do Qwen (6 GB a 17 GB) ficam fora da plataforma web. A API lê os resultados pré-processados em `OCR_alinhado.jsonl` (com fallback para `OCR_normalizado.jsonl`) e entrega a imagem digitalizada de `correspondencias/imagens/` para conferência visual.
+
+### Proteção de dados e isolamento do acervo
+
+Para impedir acesso direto aos dados brutos a partir do navegador e preparar a migração para servidor institucional com criptografia em repouso (como PUC-Behring), todas as etapas seguem cinco travas desde a Etapa 1:
+
+1. **Isolamento físico de `data/`:** nenhum arquivo de `data/acervos/` entra no bundle do frontend (`plataforma/web/dist`) e a API nunca expõe `data/` via `StaticFiles`.
+2. **Bloqueio de *path traversal* e zero caminhos físicos:** toda leitura de arquivo resolve `Path.resolve().is_relative_to(base_dir.resolve())` e nenhuma resposta HTTP expõe caminhos reais de disco (como `data_root`, `/home/...`, `/srv/...` ou `imagemLocal`).
+3. **Paginação limitada e schemas fechados:** listagens aplicam teto máximo fixo (`limite <= 50`) e toda rota declara `response_model` Pydantic fechado (proibido despejar DataFrames ou CSV/JSONL completos).
+4. **Entrega controlada de imagens:** obras e manuscritos podem ser entregues em versão web redimensionada e sem metadados EXIF, com cabeçalho `Cache-Control: private, no-store` em correspondências e documentos sensíveis.
+5. **Trava de ambiente e servidor criptografado:** as variáveis `PORTINARI_DATA_DIR`, `PORTINARI_ENV` (`dev`/`prod`), `PORTINARI_AUTH_MODE` (`none`/`token`), `PORTINARI_API_TOKEN` e `PORTINARI_CORS_ORIGINS` controlam acesso e CORS; em produção (`prod`), todas as rotas `/api/v1/acervos/*` (inclusive imagens) exigem autenticação no servidor, `/docs` e `/redoc` ficam desativados e `PORTINARI_DATA_DIR` aponta para volume criptografado em repouso sob HTTPS/TLS.
 
 ---
 
@@ -84,7 +94,7 @@ A plataforma se adapta ao hardware disponível na máquina sem quebrar rotas:
 
 ### Sistema e Acervos
 
-* `GET /api/v1/health`: estado da API, versão e raiz de dados ativa.
+* `GET /api/v1/health`: estado da API, versão e indicador booleano de disponibilidade dos dados (sem expor caminhos físicos do servidor).
 * `GET /api/v1/acervos`: lista os acervos disponíveis a partir de `data/acervos/*/manifesto.json`.
 * `GET /api/v1/acervos/{id}`: retorna o manifesto completo e contagens globais do acervo.
 * `GET /api/v1/acervos/{id}/status-modelos`: informa quais módulos pesados (BERTimbau ao vivo, OCR alinhado, pastas de imagens) estão disponíveis no ambiente local.
@@ -133,15 +143,17 @@ cd plataforma/web && npm run dev
 ### Estágio 2: Publicação web mantendo dados privados
 
 1. **Frontend estático (`plataforma/web/dist`):** um workflow `.github/workflows/deploy-plataforma.yml` compila `plataforma/web` e publica no GitHub Pages (usando GitHub Education Pro para manter o repositório privado) ou no Cloudflare Pages. Nenhum dado do acervo entra no bundle estático.
-2. **Autenticação e API privada:** o frontend exige Login com Google e envia o token JWT para a API FastAPI rodando em container privado (Cloud Run, Render ou estação do IMPA Tech via Cloudflare Tunnel). A API valida o e-mail contra uma lista autorizada antes de liberar consultas e imagens.
+2. **Servidor institucional criptografado e autenticação:** a API FastAPI roda em servidor Linux institucional (como PUC-Behring, com volume criptografado em repouso apontado por `PORTINARI_DATA_DIR` e transporte HTTPS/TLS atrás de proxy reverso) ou container privado. Todas as rotas de dados e imagens exigem token/sessão válida no servidor (`PORTINARI_AUTH_MODE`), mantendo `/docs` e `/redoc` desativados em produção (`PORTINARI_ENV=prod`).
 
 ---
 
-## 6. Fases de Implementação
+## 6. Etapas de Implementação da API e Plataforma
 
-A construção do código seguirá quatro fases incrementais após a aprovação desta arquitetura:
+A construção do backend e sua integração seguem seis etapas incrementais com TDD (`pytest`) e coleção de testes no Bruno (`plataforma/bruno/`):
 
-1. **Fase 1 (Base API + Web):** esqueleto `plataforma/api` com loader de `manifesto.json`, testes iniciais em `pytest` e frontend `plataforma/web` com layout base e seletor de acervo.
-2. **Fase 2 (Cartas e Inspetor de OCR):** absorção dos painéis de `portinari-metadata` (timeline, tipos, remetentes, rede epistolar) e visor comparativo lado a lado de imagem, OCR diplomático, OCR normalizado e metadados.
-3. **Fase 3 (Poemas):** estatísticas lexicais e morfológicas, grafo de coocorrência em Canvas com busca de caminho mínimo (Dijkstra) e tela do classificador BERTimbau com fallback para resultados salvos.
-4. **Fase 4 (Obras, Cores e Modo Estúdio):** galeria filtrada por cor e década, extrator de paleta por upload e formulários do Modo Estúdio para rodar análises de PLN parametrizadas.
+1. **Etapa 1 (Fundação FastAPI, Proteção de Dados e Bruno):** configuração em `plataforma/api/` com `PORTINARI_DATA_DIR`, trava `dev`/`prod` e autenticação, loader de `manifesto.json`, zero vazamento de caminhos em JSONs, rotas de saúde/acervos/status e coleção inicial no Bruno.
+2. **Etapa 2 (Módulo de Poemas):** catálogo paginado, estatísticas lexicais e morfológicas, grafos de coocorrência e Dijkstra em `NetworkX`, matriz BERTimbau e predição *lazy*.
+3. **Etapa 3 (Módulo de Cartas e Inspetor de OCR):** listagem paginada (`limite <= 50`), séries temporais, rede epistolar em `NetworkX`, cruzamento catálogo vs. OCR e entrega segura de imagens com bloqueio de *path traversal*.
+4. **Etapa 4 (Módulo de Obras e Paletas Cromáticas):** catálogo paginado de pinturas, evolução cromática por década e entrega controlada de imagens web.
+5. **Etapa 5 (Modo Estúdio e Contrato de Musicalização):** upload de imagem para extração cromática, execução parametrizada do pipeline de PLN e rota de status para a seção de Musicalização.
+6. **Etapa 6 (Acabamento, Segurança e Documentação):** revisão de cabeçalhos `Cache-Control` e respostas HTTP, bateria final em `pytest` e guia de uso da API e do Bruno em `plataforma/README.md`.
