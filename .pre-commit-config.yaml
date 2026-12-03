@@ -5,7 +5,7 @@
 #   nbstripout --install
 #
 # Isso garante que em QUALQUER branch, antes de criar o commit:
-# 1. Arquivos maiores que 5MB são bloqueados.
+# 1. Arquivos maiores que 20MB são bloqueados.
 # 2. Saídas pesadas de Jupyter Notebooks são limpas automaticamente.
 # 3. Chaves privadas e segredos são interceptados.
 
@@ -14,8 +14,8 @@ repos:
     rev: v4.6.0
     hooks:
       - id: check-added-large-files
-        name: Bloquear arquivos grandes (> 5MB)
-        args: ['--maxkb=5120']
+        name: Bloquear arquivos grandes (> 20MB)
+        args: ['--maxkb=20480']
       - id: detect-private-key
         name: Bloquear chaves privadas
       - id: check-yaml
