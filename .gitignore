@@ -20,6 +20,9 @@ build/
 .pytest_cache/
 .coverage
 htmlcov/
+.ruff_cache/
+.mypyp_cache/
+*.log
 
 # Jupyter Notebooks
 .ipynb_checkpoints/
@@ -34,10 +37,12 @@ dados/
 data/*
 !data/README.md
 Data/
-dados/privados/
 dados-brutos/
 arquivo/historico_materias/*.csv
+
+# LEMBRAR DE EXCEÇÕES QUANDO QUISER COLOCAR PDF
 *.pdf
+
 Correspondencias/
 Imagens-Obras/
 Poemas-Livro/
@@ -61,8 +66,11 @@ Thumbs.db
 *reestruturacao.md
 
 # Agentes de IA
-.agents/
-skills/
+/skills/
 
 # arquivos aleatórios temporários do projeto
 .hidden/
+
+# desenvolvimento da API e website
+plataforma/bruno/
+*.tsbuildinfo
