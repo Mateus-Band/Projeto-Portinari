@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, Mail, Palette } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Mail, Music, Palette } from 'lucide-react'
 import { usePlataforma } from '../context/PlataformaContext'
 
 const METRICAS = [
@@ -32,6 +32,14 @@ const DOMINIOS = [
     resumo: 'Galeria filtrável por cor e década, evolução cromática e extrator de paleta sob demanda.',
     acaoExplorador: 'Navegar pelas 1.826 pinturas',
     acaoEstudio: 'Extrair paleta de nova imagem',
+  },
+  {
+    to: '/musicalizacao',
+    titulo: 'Musicalização',
+    icone: Music,
+    resumo: 'Tradução sonora de poemas, cores e ritmos do acervo em composições e paisagens musicais.',
+    acaoExplorador: 'Em desenvolvimento · ver prévia',
+    acaoEstudio: 'Em desenvolvimento · configurar áudio',
   },
 ]
 
@@ -71,7 +79,7 @@ export default function VisaoGeral() {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2">
         {DOMINIOS.map(({ to, titulo, icone: Icone, resumo, acaoExplorador, acaoEstudio }) => (
           <Link
             key={to}

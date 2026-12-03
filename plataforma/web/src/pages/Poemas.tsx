@@ -1,11 +1,12 @@
-import { BarChart3, Network, Sparkles } from 'lucide-react'
+import { BarChart3, Sparkles } from 'lucide-react'
 import Abas, { type AbaDef } from '../components/Abas'
 import PlaceholderSection from '../components/PlaceholderSection'
+import { PainelGrafoCanvasLazy } from '../components/visualizacoes/CarregadoresLazy'
 import { usePlataforma } from '../context/PlataformaContext'
 
 const ABAS: AbaDef[] = [
+  { id: 'grafo', rotulo: 'Grafo de Coocorrência' },
   { id: 'lexico', rotulo: 'Léxico e Morfologia' },
-  { id: 'grafo', rotulo: 'Grafo de Coocorrência e Dijkstra' },
   { id: 'classificador', rotulo: 'Classificador BERTimbau' },
 ]
 
@@ -64,6 +65,7 @@ export default function Poemas() {
       <Abas abas={ABAS}>
         {(aba) => (
           <>
+            {aba === 'grafo' && <PainelGrafoCanvasLazy />}
             {aba === 'lexico' && (
               <PlaceholderSection
                 titulo="Léxico, Curva de Zipf e Morfologia UPOS"
@@ -72,17 +74,6 @@ export default function Poemas() {
                 fonte="data/acervos/portinari/poemas/processados/poemas.csv"
                 explorador="Filtrar por classe gramatical, buscar lemas e inspecionar poemas."
                 estudio="Escolher modelo, contexto e filtro de stopwords para recalcular tabelas."
-                altura="min-h-80"
-              />
-            )}
-            {aba === 'grafo' && (
-              <PlaceholderSection
-                titulo="Grafo de Coocorrência e Caminho Mínimo (Dijkstra)"
-                icone={Network}
-                descricao="Rede interativa em Canvas HTML5 com comunidades temáticas, centralidade e busca do menor caminho entre duas palavras do vocabulário."
-                fonte="data/acervos/portinari/poemas/processados/poemas_palavras.csv"
-                explorador="Navegar pelos clusters lexicais e traçar caminhos entre palavras."
-                estudio="Ajustar limiar de peso das arestas e gerar novo JSON para a rede."
                 altura="min-h-80"
               />
             )}

@@ -6,6 +6,7 @@ import {
   Database,
   LayoutDashboard,
   Mail,
+  Music,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
@@ -57,6 +58,7 @@ export default function Sidebar() {
     { to: '/poemas', rotulo: 'Poemas', icone: BookOpen, badge: fmt(acervo.poemas) },
     { to: '/cartas', rotulo: 'Cartas e OCR', icone: Mail, badge: fmt(acervo.correspondencias) },
     { to: '/obras', rotulo: 'Obras e Cores', icone: Palette, badge: fmt(acervo.obras) },
+    { to: '/musicalizacao', rotulo: 'Musicalização', icone: Music, badge: 'em breve' },
   ]
 
   const classeLink = ({ isActive }: { isActive: boolean }) =>

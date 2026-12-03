@@ -1,7 +1,8 @@
 export interface HealthResponse {
-  status: 'ok' | 'erro'
+  status: 'ok'
   versao: string
-  data_root: string
+  ambiente: 'dev' | 'prod'
+  dados_disponiveis: boolean
 }
 
 export interface ResumoAcervo {
