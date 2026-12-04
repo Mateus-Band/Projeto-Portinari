@@ -1,6 +1,6 @@
 # Projeto Portinari
 
-Repositório do Tema de Estudo Dirigido (TED) sobre o acervo de pinturas, poemas e cartas de Cândido Portinari. O código fica dividido em frentes independentes dentro de `frentes/` e compartilha utilitários pelo pacote `portinari` em `src/portinari/`.
+Repositório do Tema de Estudo Dirigido (TED) sobre o acervo de pinturas, poemas e cartas de Candido Portinari. O código fica dividido em frentes independentes dentro de `frentes/` e compartilha utilitários pelo pacote `portinari` em `src/portinari/`.
 
 ## Dados e Google Drive
 
