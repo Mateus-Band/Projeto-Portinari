@@ -1,0 +1,30 @@
+{
+  "protect-sensitive-and-archive-files": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c 'import json,os,sys; d=json.load(sys.stdin); p=d.get(\"toolCall\",{}).get(\"args\",{}).get(\"Path\",\"\"); b=os.path.basename(p); norm=p.replace(\"\\\\\",\"/\"); is_env=(b==\".env\" or (b.startswith(\".env.\") and b!=\".env.example\")); is_lock=b in {\"uv.lock\",\"package-lock.json\"}; is_archive=\"/data/acervos/\" in norm; print(json.dumps({\"decision\":\"deny\",\"reason\":f\"Blocked direct edit to protected path: {p}\"}) if (is_env or is_lock or is_archive) else json.dumps({\"decision\":\"allow\"}))'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "guard-destructive-shell": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c 'import json,re,sys; d=json.load(sys.stdin); cmd=d.get(\"toolCall\",{}).get(\"args\",{}).get(\"CommandLine\",\"\"); risky=bool(re.search(r\"(rm\\s+-rf|git\\s+push\\s+.*--force|git\\s+reset\\s+--hard|rm\\s+.*data/)\", cmd)); print(json.dumps({\"decision\":\"ask\",\"reason\":\"Destructive or archive-targeting shell command detected\"}) if risky else json.dumps({\"decision\":\"allow\"}))'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Libre Baskerville", ui-serif, Georgia, serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --color-papel: #f5f2eb;
+  --color-cartao: #ffffff;
+  --color-borda: #ded8cc;
+  --color-tinta: #18181b;
+  --color-tinta-suave: #525049;
+
+  --color-marinho: #121b26;
+  --color-marinho-topo: #172230;
+  --color-marinho-card: #1d2a3b;
+  --color-marinho-borda: #29384d;
+  --color-marinho-texto: #f1f5f9;
+  --color-marinho-suave: #94a3b8;
+
+  --color-explorador: #1a6fb5;
+  --color-explorador-claro: #e3eff9;
+  --color-estudio: #c2590a;
+  --color-estudio-claro: #fbeedd;
+}
+
+:root[data-tema-acervo="artista-2"] {
+  --color-papel: #eef1ed;
+  --color-cartao: #fafbf9;
+  --color-borda: #cfd7ce;
+  --color-tinta: #161d19;
+  --color-tinta-suave: #4a5750;
+
+  --color-marinho: #13221c;
+  --color-marinho-topo: #192d25;
+  --color-marinho-card: #213a30;
+  --color-marinho-borda: #2f4f42;
+  --color-marinho-texto: #f2f5f3;
+  --color-marinho-suave: #9eb5aa;
+
+  --color-explorador: #146b5c;
+  --color-explorador-claro: #dff0ec;
+  --color-estudio: #9e2a47;
+  --color-estudio-claro: #f8e4e9;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.titulo-editorial {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+@keyframes surgirEditorial {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.entrada-editorial {
+  animation: surgirEditorial 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-explorador);
+  outline-offset: 2px;
+}
+
+.superficie-marinho :focus-visible {
+  outline-color: #f8fafc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
