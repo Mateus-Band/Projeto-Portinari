@@ -2,6 +2,8 @@ import { lazy, Suspense, type ComponentProps } from 'react'
 
 const PainelGrafico = lazy(() => import('./PainelGrafico'))
 const PainelGrafoCanvas = lazy(() => import('./PainelGrafoCanvas'))
+const PainelGrafoApi = lazy(() => import('../poemas/PainelGrafoApi'))
+const PainelRedeCartas = lazy(() => import('../cartas/PainelRedeCartas'))
 
 export function BlocoCarregamento({ rotulo = 'Carregando visualização...' }: { rotulo?: string }) {
   return (
@@ -27,6 +29,22 @@ export function PainelGrafoCanvasLazy(props: ComponentProps<typeof PainelGrafoCa
   return (
     <Suspense fallback={<BlocoCarregamento rotulo="Carregando grafo interativo..." />}>
       <PainelGrafoCanvas {...props} />
+    </Suspense>
+  )
+}
+
+export function PainelGrafoApiLazy(props: ComponentProps<typeof PainelGrafoApi>) {
+  return (
+    <Suspense fallback={<BlocoCarregamento rotulo="Carregando rede de coocorrência da API..." />}>
+      <PainelGrafoApi {...props} />
+    </Suspense>
+  )
+}
+
+export function PainelRedeCartasLazy(props: ComponentProps<typeof PainelRedeCartas>) {
+  return (
+    <Suspense fallback={<BlocoCarregamento rotulo="Carregando rede epistolar..." />}>
+      <PainelRedeCartas {...props} />
     </Suspense>
   )
 }

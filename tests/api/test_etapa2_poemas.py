@@ -1,8 +1,10 @@
+import io
 import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from plataforma.api.app import criar_app
 
@@ -12,6 +14,7 @@ def acervo_poemas_tmp(tmp_path: Path) -> Path:
     acervo = tmp_path / "acervos" / "portinari"
     (acervo / "poemas" / "processados").mkdir(parents=True)
     (acervo / "poemas" / "resultados").mkdir(parents=True)
+    (acervo / "poemas" / "imagens_livro").mkdir(parents=True)
 
     (acervo / "poemas" / "processados" / "poemas.csv").write_text(
         "\n".join(
@@ -67,6 +70,15 @@ def acervo_poemas_tmp(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
 
+    img = Image.new("RGB", (1500, 900), color=(45, 75, 115))
+    exif = img.getexif()
+    exif[270] = "EXIF secreto livro"
+    img.save(
+        acervo / "poemas" / "imagens_livro" / "pagina_20_img_1.jpeg",
+        format="JPEG",
+        exif=exif.tobytes(),
+    )
+
     manifesto = {
         "id": "portinari",
         "nome": "Cândido Portinari",
@@ -75,6 +87,7 @@ def acervo_poemas_tmp(tmp_path: Path) -> Path:
                 "ativo": True,
                 "corpus": "poemas/processados/poemas.csv",
                 "obras_associadas": "poemas/processados/poemas_com_obras.csv",
+                "imagens_livro_dir": "poemas/imagens_livro",
                 "morf_pos": "poemas/resultados/morf_pos.csv",
                 "morf_tracos": "poemas/resultados/morf_tracos.csv",
                 "avaliacao_teste": "poemas/resultados/resultados_teste.csv",
@@ -254,3 +267,47 @@ def test_poemas_respeita_auth_em_producao(
     headers = {"Authorization": "Bearer segredo"}
     assert client.get("/api/v1/acervos/portinari/poemas", headers=headers).status_code == 200
     assert client.get("/api/v1/acervos/portinari/poemas/grafo", headers=headers).status_code == 200
+
+
+def test_imagem_obra_poema_e_seguranca(
+    acervo_poemas_tmp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PORTINARI_DATA_DIR", str(acervo_poemas_tmp))
+    monkeypatch.setenv("PORTINARI_ENV", "dev")
+    client = TestClient(criar_app())
+
+    det_com = client.get("/api/v1/acervos/portinari/poemas/poema_001")
+    assert det_com.status_code == 200
+    assert det_com.json()["tem_imagem_obra"] is True
+
+    det_sem = client.get("/api/v1/acervos/portinari/poemas/poema_003")
+    assert det_sem.status_code == 200
+    assert det_sem.json()["tem_imagem_obra"] is False
+
+    resp_img = client.get("/api/v1/acervos/portinari/poemas/poema_001/imagem")
+    assert resp_img.status_code == 200
+    assert resp_img.headers["content-type"].startswith("image/jpeg")
+    assert resp_img.headers.get("cache-control") == "private, no-store"
+    assert b"EXIF secreto livro" not in resp_img.content
+    with Image.open(io.BytesIO(resp_img.content)) as web_img:
+        assert max(web_img.size) == 1200
+        assert web_img.size == (1200, 720)
+        assert len(web_img.getexif()) == 0
+
+    resp_sem = client.get("/api/v1/acervos/portinari/poemas/poema_003/imagem")
+    assert resp_sem.status_code == 404
+    assert str(acervo_poemas_tmp) not in resp_sem.text
+
+    assert client.get("/api/v1/acervos/portinari/poemas/poema_999/imagem").status_code == 404
+
+    monkeypatch.setenv("PORTINARI_ENV", "prod")
+    monkeypatch.setenv("PORTINARI_API_TOKEN", "segredo-img")
+    client_prod = TestClient(criar_app())
+    assert client_prod.get("/api/v1/acervos/portinari/poemas/poema_001/imagem").status_code == 401
+    assert (
+        client_prod.get(
+            "/api/v1/acervos/portinari/poemas/poema_001/imagem",
+            headers={"Authorization": "Bearer segredo-img"},
+        ).status_code
+        == 200
+    )

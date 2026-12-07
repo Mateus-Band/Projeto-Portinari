@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   BookOpen,
-  ChevronsUpDown,
   Database,
+  KeyRound,
   LayoutDashboard,
   Mail,
   Music,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
+  RefreshCw,
   Sliders,
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { obterPerfilEditorial } from '../config/perfisAcervos'
 import { usePlataforma } from '../context/PlataformaContext'
+import DialogoToken from './DialogoToken'
 
 interface ItemMenu {
   to: string
@@ -29,8 +31,14 @@ const CLASSE_TOOLTIP =
 
 export default function Sidebar() {
   const {
+    acervos,
     acervo,
+    selecionarAcervo,
     apiOnline,
+    erroAuth,
+    tokenAtivo,
+    setDialogoTokenAberto,
+    recarregarConexao,
     modo,
     sidebarAberta,
     setSidebarAberta,
@@ -51,6 +59,9 @@ export default function Sidebar() {
   }, [])
 
   const recolhida = sidebarRecolhida && emDesktop
+  const perfilAtivo = obterPerfilEditorial(acervo)
+  const usaMarcaPortinari = perfilAtivo.usaMarcaPortinari
+  const siglaAcervo = perfilAtivo.sigla
   const fmt = (n: number) => n.toLocaleString('pt-BR')
 
   const principais: ItemMenu[] = [
@@ -60,6 +71,17 @@ export default function Sidebar() {
     { to: '/obras', rotulo: 'Obras e Cores', icone: Palette, badge: fmt(acervo.obras) },
     { to: '/musicalizacao', rotulo: 'Musicalização', icone: Music, badge: 'em breve' },
   ]
+
+  const corPontoApi = erroAuth
+    ? 'bg-amber-400'
+    : apiOnline
+      ? 'bg-emerald-400'
+      : 'bg-amber-400'
+  const rotuloApi = erroAuth
+    ? 'Autenticação necessária (401)'
+    : apiOnline
+      ? 'API local conectada (:8000)'
+      : 'Prévia local (API :8000 offline)'
 
   const classeLink = ({ isActive }: { isActive: boolean }) =>
     [
@@ -93,11 +115,20 @@ export default function Sidebar() {
       >
         {recolhida ? (
           <div className="flex flex-col items-center gap-2 border-b border-marinho-borda px-2 pt-3 pb-3">
-            <img
-              src={`${import.meta.env.BASE_URL}portinari-icone.png`}
-              alt="Projeto Portinari"
-              className="h-9 w-9 object-contain brightness-0 invert opacity-95"
-            />
+            {usaMarcaPortinari ? (
+              <img
+                src={`${import.meta.env.BASE_URL}portinari-icone.png`}
+                alt="Projeto Portinari"
+                className="h-9 w-9 object-contain brightness-0 invert opacity-95"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-marinho-borda bg-marinho-card text-xs font-semibold tracking-wider text-white"
+              >
+                {siglaAcervo}
+              </div>
+            )}
             <button
               type="button"
               onClick={alternarSidebarRecolhida}
@@ -111,11 +142,25 @@ export default function Sidebar() {
         ) : (
           <>
             <div className="flex items-center justify-between px-4 pt-4">
-              <img
-                src={`${import.meta.env.BASE_URL}portinari-logo.png`}
-                alt="Projeto Portinari"
-                className="h-12 w-auto object-contain brightness-0 invert opacity-95"
-              />
+              {usaMarcaPortinari ? (
+                <img
+                  src={`${import.meta.env.BASE_URL}portinari-logo.png`}
+                  alt="Projeto Portinari"
+                  className="h-12 w-auto object-contain brightness-0 invert opacity-95"
+                />
+              ) : (
+                <div className="flex h-12 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 items-center justify-center rounded-md border border-marinho-borda bg-marinho-card text-xs font-semibold tracking-wider text-white"
+                  >
+                    {siglaAcervo}
+                  </span>
+                  <span className="titulo-editorial text-lg font-normal leading-none text-white">
+                    Acervos Culturais
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={alternarSidebarRecolhida}
@@ -140,35 +185,83 @@ export default function Sidebar() {
 
         {recolhida ? (
           <div
-            tabIndex={0}
-            aria-label={`Acervo: ${acervo.nome} (${acervo.periodo})`}
-            className="group relative mx-auto my-2 flex h-10 w-10 items-center justify-center rounded-lg border border-marinho-borda bg-marinho-card text-xs font-bold text-white"
+            role="group"
+            aria-label="Selecionar acervo"
+            className="flex flex-col items-center gap-1.5 border-b border-marinho-borda/60 py-2.5"
           >
-            CP
-            <span role="tooltip" className={CLASSE_TOOLTIP}>
-              {acervo.nome} ({acervo.periodo})
-            </span>
+            {acervos.map((item) => {
+              const ativo = item.id === acervo.id
+              const perfilItem = obterPerfilEditorial(item)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selecionarAcervo(item.id)}
+                  aria-pressed={ativo}
+                  aria-label={`Selecionar acervo ${item.nome} (${item.periodo})`}
+                  className={[
+                    'group relative flex h-10 w-10 flex-col items-center justify-center rounded-lg border text-xs font-bold transition-colors',
+                    ativo
+                      ? 'border-white/40 bg-marinho-card text-white'
+                      : 'border-marinho-borda/80 bg-transparent text-marinho-suave hover:border-marinho-borda hover:bg-white/6 hover:text-white',
+                  ].join(' ')}
+                >
+                  <span className="leading-none">{perfilItem.sigla}</span>
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 h-1 w-4 rounded-full"
+                    style={{ backgroundColor: perfilItem.amostraPaleta[0] }}
+                  />
+                  <span role="tooltip" className={CLASSE_TOOLTIP}>
+                    {item.nome} ({item.periodo})
+                  </span>
+                </button>
+              )
+            })}
           </div>
         ) : (
           <div className="px-3 pb-3">
-            <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wide text-marinho-suave">
-              Acervo
+            <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-marinho-suave">
+              Acervos
             </p>
-            <div className="flex items-center justify-between rounded-lg border border-marinho-borda bg-marinho-card px-3 py-2">
-              <div>
-                <p className="text-sm font-semibold text-white">{acervo.nome}</p>
-                <p className="text-xs text-marinho-suave">{acervo.periodo}</p>
-              </div>
-              <ChevronsUpDown size={16} className="text-marinho-suave" />
+            <div role="group" aria-label="Selecionar acervo" className="space-y-1.5">
+              {acervos.map((item) => {
+                const ativo = item.id === acervo.id
+                const perfilItem = obterPerfilEditorial(item)
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      selecionarAcervo(item.id)
+                      setSidebarAberta(false)
+                    }}
+                    aria-pressed={ativo}
+                    className={[
+                      'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors',
+                      ativo
+                        ? 'border-white/30 bg-marinho-card text-white'
+                        : 'border-marinho-borda/70 bg-transparent text-slate-300 hover:border-marinho-borda hover:bg-white/6 hover:text-white',
+                    ].join(' ')}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold leading-snug">{item.nome}</p>
+                      <p className="text-[11px] text-marinho-suave">{item.periodo}</p>
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full border border-white/25"
+                        style={{ backgroundColor: perfilItem.amostraPaleta[0] }}
+                      />
+                      <span
+                        className="h-2.5 w-2.5 rounded-full border border-white/25"
+                        style={{ backgroundColor: perfilItem.amostraPaleta[1] }}
+                      />
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-            <button
-              type="button"
-              disabled
-              className="mt-2 flex w-full cursor-not-allowed items-center gap-2 rounded-lg border border-dashed border-marinho-borda px-3 py-2 text-xs text-marinho-suave/80"
-            >
-              <Plus size={14} />
-              Novo acervo (multi-autor em breve)
-            </button>
           </div>
         )}
 
@@ -270,50 +363,71 @@ export default function Sidebar() {
         </nav>
 
         {recolhida ? (
-          <div
-            tabIndex={0}
-            aria-label={
-              apiOnline
-                ? 'API local conectada (:8000) · data/acervos/'
-                : 'Prévia local (API :8000 offline) · data/acervos/'
-            }
-            className="group relative flex justify-center border-t border-marinho-borda py-3 text-marinho-suave"
-          >
-            <Database size={16} />
-            <span
-              aria-hidden="true"
+          <div className="flex flex-col items-center gap-1 border-t border-marinho-borda py-2.5 text-marinho-suave">
+            <div tabIndex={0} aria-label={rotuloApi} className="group relative flex p-2">
+              <Database size={16} />
+              <span
+                aria-hidden="true"
+                className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ${corPontoApi}`}
+              />
+              <span role="tooltip" className={CLASSE_TOOLTIP}>
+                {rotuloApi}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDialogoTokenAberto(true)}
+              aria-label="Configurar token de acesso"
+              title="Token Bearer da API"
               className={[
-                'absolute right-4 top-2.5 h-2 w-2 rounded-full',
-                apiOnline ? 'bg-emerald-400' : 'bg-amber-400',
+                'inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white',
+                erroAuth ? 'text-amber-300' : tokenAtivo ? 'text-emerald-300' : 'text-marinho-suave',
               ].join(' ')}
-            />
-            <span role="tooltip" className={CLASSE_TOOLTIP}>
-              {apiOnline
-                ? 'API local conectada (:8000) · data/acervos/'
-                : 'Prévia local (API :8000 offline) · data/acervos/'}
-            </span>
+            >
+              <KeyRound size={15} />
+            </button>
           </div>
         ) : (
           <div className="border-t border-marinho-borda px-4 py-3 text-xs text-marinho-suave">
             <p className="flex items-center gap-2 font-medium text-slate-200">
               <Database size={14} />
-              Ambiente local, estágio 1
+              Ambiente {apiOnline ? 'conectado' : 'local'}
             </p>
             <p className="mt-1.5 flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={[
-                  'h-2 w-2 shrink-0 rounded-full',
-                  apiOnline ? 'bg-emerald-400' : 'bg-amber-400',
-                ].join(' ')}
-              />
-              <span>
-                {apiOnline ? 'API local conectada (:8000)' : 'Prévia local (API :8000 offline)'}
-              </span>
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${corPontoApi}`} />
+              <span>{rotuloApi}</span>
             </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDialogoTokenAberto(true)}
+                className={[
+                  'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                  erroAuth
+                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                    : tokenAtivo
+                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+                      : 'border-marinho-borda bg-marinho-card text-marinho-suave hover:text-white',
+                ].join(' ')}
+              >
+                <KeyRound size={12} />
+                {tokenAtivo ? 'Token ativo' : 'Token'}
+              </button>
+              {(!apiOnline || erroAuth) && (
+                <button
+                  type="button"
+                  onClick={() => void recarregarConexao()}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-md border border-marinho-borda bg-marinho-card px-2.5 py-1 text-[11px] font-medium text-marinho-suave hover:text-white"
+                >
+                  <RefreshCw size={12} />
+                  Reconectar
+                </button>
+              )}
+            </div>
           </div>
         )}
       </aside>
+      <DialogoToken />
     </>
   )
 }

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import colorsys
 import csv
-import io
 import re
 from collections import defaultdict
 from dataclasses import dataclass
@@ -10,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException
-from PIL import Image, ImageOps
 
 from plataforma.api.config import ConfigPlataforma, resolver_caminho_seguro
 from plataforma.api.schemas.obras import (
@@ -22,7 +20,11 @@ from plataforma.api.schemas.obras import (
     PaletaDecadaItem,
     PaletasObrasResponse,
 )
-from plataforma.api.services.acervo_service import carregar_manifesto, resolver_opcional
+from plataforma.api.services.acervo_service import (
+    carregar_manifesto,
+    renderizar_imagem_web_jpeg,
+    resolver_opcional,
+)
 
 _SENTINELAS_COR = {
     "",
@@ -39,8 +41,6 @@ _NP_PREFIX_RE = re.compile(r"\b(?:np|numpy)\.[a-zA-Z0-9_]+\(")
 _FLOAT_RE = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 _CACHE_OBRAS: dict[tuple[Any, ...], _CatalogoObrasIndexado] = {}
-_CACHE_IMAGENS_WEB: dict[tuple[str, int, int, int], bytes] = {}
-_MAX_CACHE_IMAGENS = 128
 
 
 @dataclass(frozen=True)
@@ -241,12 +241,8 @@ def _construir_obra_registro(
         return None
 
     imagem_nome = _extrair_nome_arquivo(row.get("imagemLocal"))
-    tem_imagem = bool(
-        imagem_nome
-        and imagens_dir is not None
-        and imagens_dir.is_dir()
-        and (imagens_dir / imagem_nome).is_file()
-    )
+    caminho_imagem = resolver_opcional(imagens_dir, imagem_nome) if imagens_dir else None
+    tem_imagem = bool(caminho_imagem is not None and caminho_imagem.is_file())
 
     return _ObraRegistro(
         id=obra_id,
@@ -532,26 +528,4 @@ def obter_imagem_obra_web(
     if not alvo.is_file():
         raise HTTPException(status_code=404, detail="Imagem da obra não encontrada")
 
-    stat = alvo.stat()
-    chave_img = (str(alvo), stat.st_mtime_ns, stat.st_size, max_lado)
-    if chave_img in _CACHE_IMAGENS_WEB:
-        return _CACHE_IMAGENS_WEB[chave_img]
-
-    try:
-        with Image.open(alvo) as img:
-            corrigida = ImageOps.exif_transpose(img)
-            if corrigida.mode != "RGB":
-                corrigida = corrigida.convert("RGB")
-            corrigida.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
-            buffer = io.BytesIO()
-            corrigida.save(buffer, format="JPEG", quality=85, optimize=True)
-            dados = buffer.getvalue()
-    except OSError as exc:
-        raise HTTPException(
-            status_code=500, detail="Falha ao processar a imagem da obra"
-        ) from exc
-
-    if len(_CACHE_IMAGENS_WEB) >= _MAX_CACHE_IMAGENS:
-        _CACHE_IMAGENS_WEB.clear()
-    _CACHE_IMAGENS_WEB[chave_img] = dados
-    return dados
+    return renderizar_imagem_web_jpeg(alvo, max_lado=max_lado)

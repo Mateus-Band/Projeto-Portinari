@@ -1,13 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { api } from '../api/client'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { api, definirTokenSessao, ErroApi, obterTokenSessao } from '../api/client'
 import type { ResumoAcervo, StatusModelosResponse } from '../api/types'
+import { ACERVO_ARTISTA_2, ehAcervoDemonstrativo, obterPerfilEditorial } from '../config/perfisAcervos'
 
 export type Modo = 'explorador' | 'estudio'
 export type Acervo = ResumoAcervo
 
 export const ACERVO_PORTINARI: Acervo = {
   id: 'portinari',
-  nome: 'Cândido Portinari',
+  nome: 'Candido Portinari',
   periodo: '1903 - 1962',
   poemas: 111,
   correspondencias: 4147,
@@ -18,9 +27,18 @@ export const ACERVO_PORTINARI: Acervo = {
 interface PlataformaState {
   modo: Modo
   setModo: (modo: Modo) => void
+  acervos: Acervo[]
   acervo: Acervo
+  selecionarAcervo: (id: string) => void
   apiOnline: boolean
+  erroAuth: boolean
+  carregandoConexao: boolean
   statusModelos: StatusModelosResponse | null
+  tokenAtivo: boolean
+  dialogoTokenAberto: boolean
+  setDialogoTokenAberto: (aberto: boolean) => void
+  atualizarTokenSessao: (token: string | null) => Promise<void>
+  recarregarConexao: () => Promise<void>
   sidebarAberta: boolean
   setSidebarAberta: (aberta: boolean) => void
   sidebarRecolhida: boolean
@@ -28,10 +46,20 @@ interface PlataformaState {
   alternarSidebarRecolhida: () => void
 }
 
+const ACERVOS_INICIAIS: Acervo[] = [ACERVO_PORTINARI, ACERVO_ARTISTA_2]
+
+function mesclarAcervosComDemo(lista: Acervo[]): Acervo[] {
+  if (lista.some((item) => item.id === ACERVO_ARTISTA_2.id)) {
+    return lista
+  }
+  return [...lista, ACERVO_ARTISTA_2]
+}
+
 const PlataformaContext = createContext<PlataformaState | null>(null)
 
 const CHAVE_MODO = 'plataforma.modo'
 const CHAVE_SIDEBAR_RECOLHIDA = 'plataforma.sidebarRecolhida'
+const CHAVE_ACERVO = 'plataforma.acervoId'
 
 function modoInicial(): Modo {
   const salvo = localStorage.getItem(CHAVE_MODO)
@@ -42,13 +70,30 @@ function sidebarRecolhidaInicial(): boolean {
   return localStorage.getItem(CHAVE_SIDEBAR_RECOLHIDA) === 'true'
 }
 
+function acervoIdInicial(): string {
+  return localStorage.getItem(CHAVE_ACERVO)?.trim() || ACERVO_PORTINARI.id
+}
+
+function acervoInicial(): Acervo {
+  const salvoId = acervoIdInicial()
+  return ACERVOS_INICIAIS.find((item) => item.id === salvoId) ?? ACERVO_PORTINARI
+}
+
 export function PlataformaProvider({ children }: { children: ReactNode }) {
   const [modo, setModo] = useState<Modo>(modoInicial)
-  const [acervo, setAcervo] = useState<Acervo>(ACERVO_PORTINARI)
+  const [acervos, setAcervos] = useState<Acervo[]>(ACERVOS_INICIAIS)
+  const [acervo, setAcervo] = useState<Acervo>(acervoInicial)
   const [apiOnline, setApiOnline] = useState(false)
+  const [erroAuth, setErroAuth] = useState(false)
+  const [carregandoConexao, setCarregandoConexao] = useState(true)
   const [statusModelos, setStatusModelos] = useState<StatusModelosResponse | null>(null)
+  const [tokenAtivo, setTokenAtivo] = useState<boolean>(() => Boolean(obterTokenSessao()))
+  const [dialogoTokenAberto, setDialogoTokenAberto] = useState(false)
   const [sidebarAberta, setSidebarAberta] = useState(false)
   const [sidebarRecolhida, setSidebarRecolhida] = useState<boolean>(sidebarRecolhidaInicial)
+
+  const acervoAlvoRef = useRef<string>(acervoIdInicial())
+  const requisicaoSeqRef = useRef(0)
 
   const alternarSidebarRecolhida = useCallback(() => {
     setSidebarRecolhida((atual) => !atual)
@@ -57,6 +102,10 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(CHAVE_MODO, modo)
   }, [modo])
+
+  useEffect(() => {
+    document.documentElement.dataset.temaAcervo = obterPerfilEditorial(acervo).temaId
+  }, [acervo])
 
   useEffect(() => {
     localStorage.setItem(CHAVE_SIDEBAR_RECOLHIDA, String(sidebarRecolhida))
@@ -73,35 +122,101 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', aoPressionarTecla)
   }, [])
 
-  useEffect(() => {
-    let ativo = true
+  const recarregarConexao = useCallback(async () => {
+    const seq = ++requisicaoSeqRef.current
+    const alvoId = acervoAlvoRef.current
+    setCarregandoConexao(true)
 
-    Promise.allSettled([api.obterAcervo('portinari'), api.obterStatusModelos('portinari')]).then(
-      ([resAcervo, resModelos]) => {
-        if (!ativo) return
-        if (resAcervo.status === 'fulfilled') {
-          setAcervo(resAcervo.value)
-          setApiOnline(true)
-        }
-        if (resModelos.status === 'fulfilled') {
-          setStatusModelos(resModelos.value)
+    try {
+      const lista = await api.listarAcervos()
+      if (seq !== requisicaoSeqRef.current) return
+
+      const listaEfetiva = mesclarAcervosComDemo(lista.length > 0 ? lista : [ACERVO_PORTINARI])
+      setAcervos(listaEfetiva)
+      const selecionado = listaEfetiva.find((item) => item.id === alvoId) ?? listaEfetiva[0]
+      setAcervo(selecionado)
+      acervoAlvoRef.current = selecionado.id
+      localStorage.setItem(CHAVE_ACERVO, selecionado.id)
+
+      setApiOnline(true)
+      setErroAuth(false)
+
+      if (ehAcervoDemonstrativo(selecionado.id)) {
+        setStatusModelos(null)
+      } else {
+        try {
+          const modelos = await api.obterStatusModelos(selecionado.id)
+          if (seq !== requisicaoSeqRef.current) return
+          setStatusModelos(modelos)
+        } catch {
+          if (seq !== requisicaoSeqRef.current) return
+          setStatusModelos(null)
         }
       }
-    )
-
-    return () => {
-      ativo = false
+    } catch (erro) {
+      if (seq !== requisicaoSeqRef.current) return
+      if (erro instanceof ErroApi && (erro.status === 401 || erro.status === 403)) {
+        setApiOnline(true)
+        setErroAuth(true)
+        setStatusModelos(null)
+      } else {
+        setApiOnline(false)
+        setErroAuth(false)
+      }
+    } finally {
+      if (seq === requisicaoSeqRef.current) {
+        setCarregandoConexao(false)
+      }
     }
   }, [])
+
+  const selecionarAcervo = useCallback(
+    (id: string) => {
+      acervoAlvoRef.current = id
+      localStorage.setItem(CHAVE_ACERVO, id)
+      const existente = acervos.find((item) => item.id === id)
+      if (existente) {
+        setAcervo(existente)
+      }
+      if (ehAcervoDemonstrativo(id)) {
+        setStatusModelos(null)
+        return
+      }
+      void recarregarConexao()
+    },
+    [acervos, recarregarConexao]
+  )
+
+  const atualizarTokenSessao = useCallback(
+    async (token: string | null) => {
+      definirTokenSessao(token)
+      setTokenAtivo(Boolean(obterTokenSessao()))
+      await recarregarConexao()
+    },
+    [recarregarConexao]
+  )
+
+  useEffect(() => {
+    void recarregarConexao()
+  }, [recarregarConexao])
 
   return (
     <PlataformaContext.Provider
       value={{
         modo,
         setModo,
+        acervos,
         acervo,
+        selecionarAcervo,
         apiOnline,
+        erroAuth,
+        carregandoConexao,
         statusModelos,
+        tokenAtivo,
+        dialogoTokenAberto,
+        setDialogoTokenAberto,
+        atualizarTokenSessao,
+        recarregarConexao,
         sidebarAberta,
         setSidebarAberta,
         sidebarRecolhida,

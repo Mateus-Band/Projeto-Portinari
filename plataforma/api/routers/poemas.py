@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from plataforma.api.config import ConfigPlataforma, obter_config
 from plataforma.api.schemas.poemas import (
@@ -133,4 +133,22 @@ def obter_poema(
         config=config,
         acervo_id=acervo_id,
         poema_id=poema_id,
+    )
+
+
+@router_poemas.get("/{poema_id}/imagem")
+def obter_imagem_obra_poema(
+    acervo_id: str,
+    poema_id: str,
+    config: ConfigPlataforma = Depends(obter_config),
+) -> Response:
+    jpeg_bytes = poemas_service.obter_imagem_obra_poema(
+        config=config,
+        acervo_id=acervo_id,
+        poema_id=poema_id,
+    )
+    return Response(
+        content=jpeg_bytes,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store"},
     )

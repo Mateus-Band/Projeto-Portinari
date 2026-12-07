@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  /*   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif; */
-  --font-sans: "Libre Baskerville", ui-serif, Georgia, serif;
+  --font-serif: "Libre Baskerville", ui-serif, Georgia, serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 
   --color-papel: #f5f2eb;
   --color-cartao: #ffffff;
@@ -23,6 +23,26 @@
   --color-estudio-claro: #fbeedd;
 }
 
+:root[data-tema-acervo="artista-2"] {
+  --color-papel: #eef1ed;
+  --color-cartao: #fafbf9;
+  --color-borda: #cfd7ce;
+  --color-tinta: #161d19;
+  --color-tinta-suave: #4a5750;
+
+  --color-marinho: #13221c;
+  --color-marinho-topo: #192d25;
+  --color-marinho-card: #213a30;
+  --color-marinho-borda: #2f4f42;
+  --color-marinho-texto: #f2f5f3;
+  --color-marinho-suave: #9eb5aa;
+
+  --color-explorador: #146b5c;
+  --color-explorador-claro: #dff0ec;
+  --color-estudio: #9e2a47;
+  --color-estudio-claro: #f8e4e9;
+}
+
 html,
 body,
 #root {
@@ -35,11 +55,27 @@ body {
   color: var(--color-tinta);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .titulo-editorial {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   letter-spacing: -0.02em;
+}
+
+@keyframes surgirEditorial {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.entrada-editorial {
+  animation: surgirEditorial 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 button:not(:disabled),
@@ -62,6 +98,7 @@ button:not(:disabled),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

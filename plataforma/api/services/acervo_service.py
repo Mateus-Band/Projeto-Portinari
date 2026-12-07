@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import io
 import json
 from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException
+from PIL import Image, ImageOps
 
 from plataforma.api.config import (
     SLUG_REGEX,
@@ -22,6 +24,35 @@ from plataforma.api.schemas.acervos import (
 
 EXTENSOES_IMAGEM = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 _CACHE_RESUMOS: dict[tuple[str, int, int], ResumoAcervo] = {}
+_CACHE_IMAGENS_WEB: dict[tuple[str, int, int, int], bytes] = {}
+_MAX_CACHE_IMAGENS = 128
+
+
+def renderizar_imagem_web_jpeg(alvo: Path, max_lado: int = 1200) -> bytes:
+    """Redimensiona imagem para versão web sem EXIF com cache em memória limitado."""
+    stat = alvo.stat()
+    chave_img = (str(alvo), stat.st_mtime_ns, stat.st_size, max_lado)
+    if chave_img in _CACHE_IMAGENS_WEB:
+        return _CACHE_IMAGENS_WEB[chave_img]
+
+    try:
+        with Image.open(alvo) as img:
+            corrigida = ImageOps.exif_transpose(img)
+            if corrigida.mode != "RGB":
+                corrigida = corrigida.convert("RGB")
+            corrigida.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
+            buffer = io.BytesIO()
+            corrigida.save(buffer, format="JPEG", quality=85, optimize=True)
+            dados = buffer.getvalue()
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500, detail="Falha ao processar a imagem solicitada"
+        ) from exc
+
+    if len(_CACHE_IMAGENS_WEB) >= _MAX_CACHE_IMAGENS:
+        _CACHE_IMAGENS_WEB.clear()
+    _CACHE_IMAGENS_WEB[chave_img] = dados
+    return dados
 
 
 def resolver_opcional(base_dir: Path, relativo: str | None) -> Path | None:

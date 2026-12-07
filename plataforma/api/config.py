@@ -28,8 +28,13 @@ class ConfigPlataforma:
 
 
 def obter_config() -> ConfigPlataforma:
-    env_raw = os.getenv("PORTINARI_ENV", "dev").strip().lower()
-    env: Literal["dev", "prod"] = "prod" if env_raw == "prod" else "dev"
+    env_raw = os.getenv("PORTINARI_ENV", "").strip().lower()
+    if env_raw in ("", "dev"):
+        env: Literal["dev", "prod"] = "dev"
+    elif env_raw == "prod":
+        env = "prod"
+    else:
+        raise ValueError("PORTINARI_ENV inválido; utilize 'dev' ou 'prod'")
 
     data_env = os.getenv("PORTINARI_DATA_DIR", "").strip()
     data_dir = Path(data_env).expanduser().resolve() if data_env else caminhos.DADOS_DIR.resolve()
@@ -49,6 +54,9 @@ def obter_config() -> ConfigPlataforma:
     else:
         cors_origins = ()
 
+    if "*" in cors_origins:
+        raise ValueError("PORTINARI_CORS_ORIGINS não permite curinga '*' com credenciais")
+
     return ConfigPlataforma(
         versao="0.1.0",
         env=env,
@@ -66,6 +74,9 @@ def validar_slug_acervo(acervo_id: str) -> str:
 
 
 def resolver_caminho_seguro(base_dir: Path, relativo: str | Path) -> Path:
+    rel_texto = str(relativo)
+    if "\x00" in rel_texto:
+        raise HTTPException(status_code=400, detail="Caminho relativo fora do diretório permitido")
     rel_path = Path(relativo)
     if rel_path.is_absolute():
         raise HTTPException(status_code=400, detail="Caminho relativo fora do diretório permitido")

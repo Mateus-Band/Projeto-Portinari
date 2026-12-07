@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, Query, Response
 
 from plataforma.api.config import ConfigPlataforma, obter_config
 from plataforma.api.schemas.cartas import (
@@ -89,15 +88,15 @@ def obter_imagem_carta(
     id_doc: str,
     arquivo: str,
     config: ConfigPlataforma = Depends(obter_config),
-) -> FileResponse:
-    caminho, media_type = cartas_service.obter_imagem_carta(
+) -> Response:
+    jpeg_bytes = cartas_service.obter_imagem_carta(
         config=config,
         acervo_id=acervo_id,
         id_doc=id_doc,
         arquivo=arquivo,
     )
-    return FileResponse(
-        path=caminho,
-        media_type=media_type,
+    return Response(
+        content=jpeg_bytes,
+        media_type="image/jpeg",
         headers={"Cache-Control": "private, no-store"},
     )

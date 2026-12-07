@@ -1,6 +1,8 @@
-import { CalendarRange, FileSearch, FileText, Image, Share2 } from 'lucide-react'
+import { useState } from 'react'
 import Abas, { type AbaDef } from '../components/Abas'
-import PlaceholderSection from '../components/PlaceholderSection'
+import AbaInspetorOcr from '../components/cartas/AbaInspetorOcr'
+import AbaTimelineCartas from '../components/cartas/AbaTimelineCartas'
+import { PainelRedeCartasLazy } from '../components/visualizacoes/CarregadoresLazy'
 
 const ABAS: AbaDef[] = [
   { id: 'timeline', rotulo: 'Linha do Tempo e Remetentes' },
@@ -9,63 +11,31 @@ const ABAS: AbaDef[] = [
 ]
 
 export default function Cartas() {
+  const [abaAtiva, setAbaAtiva] = useState('timeline')
+  const [filtroTimeline, setFiltroTimeline] = useState<{ remetente?: string } | undefined>(undefined)
+  const [idDocInspetor, setIdDocInspetor] = useState('CO_0001')
+
+  const abrirNoInspetor = (idDoc: string) => {
+    setIdDocInspetor(idDoc)
+    setAbaAtiva('inspetor')
+  }
+
+  const filtrarPorCorrespondente = (nome: string) => {
+    setFiltroTimeline({ remetente: nome })
+    setAbaAtiva('timeline')
+  }
+
   return (
-    <Abas abas={ABAS}>
+    <Abas abas={ABAS} abaAtiva={abaAtiva} onMudarAba={setAbaAtiva}>
       {(aba) => (
         <>
           {aba === 'timeline' && (
-            <PlaceholderSection
-              titulo="Explorador Temporal e Remetentes"
-              icone={CalendarRange}
-              descricao="Séries temporais, distribuição por tipo documental (cartas, telegramas, bilhetes) e ranking dos principais interlocutores."
-              fonte="data/acervos/portinari/correspondencias/processados/correspondencias.csv"
-              explorador="Filtrar correspondências por ano, remetente, destinatário e palavra no resumo."
-              estudio="Cruzar lacunas de datas e exportar recortes filtrados das 4.147 cartas."
-              altura="min-h-80"
-            />
+            <AbaTimelineCartas filtroInicial={filtroTimeline} onAbrirOcr={abrirNoInspetor} />
           )}
           {aba === 'rede' && (
-            <PlaceholderSection
-              titulo="Rede Social das Correspondências"
-              icone={Share2}
-              descricao="Grafo interativo de interlocutores conectados a Portinari, com identificação de núcleos e pontes entre períodos."
-              fonte="data/acervos/portinari/correspondencias/processados/correspondencias.csv"
-              explorador="Clicar em um interlocutor para abrir sua lista de cartas e conexões."
-              estudio="Definir peso mínimo de trocas e método de agrupamento na rede."
-              altura="min-h-80"
-            />
+            <PainelRedeCartasLazy onSelecionarCorrespondente={filtrarPorCorrespondente} />
           )}
-          {aba === 'inspetor' && (
-            <div className="grid gap-4 lg:grid-cols-3">
-              <PlaceholderSection
-                titulo="1. Imagem Original"
-                icone={Image}
-                descricao="Visualização com zoom da página digitalizada (manuscrita ou datilografada)."
-                fonte="correspondencias/imagens/"
-                explorador="Conferir caligrafia, timbres e carimbos."
-                estudio="Sinalizar páginas com baixa resolução ou corte."
-                altura="min-h-80"
-              />
-              <PlaceholderSection
-                titulo="2. Transcrição OCR"
-                icone={FileText}
-                descricao="Texto diplomático fiel linha a linha ao lado da versão normalizada."
-                fonte="correspondencias/ocr/OCR_normalizado.jsonl"
-                explorador="Ler o texto integral com marcação de trechos ilegíveis."
-                estudio="Validar alinhamento e corrigir identificação de documentos órfãos."
-                altura="min-h-80"
-              />
-              <PlaceholderSection
-                titulo="3. Metadados Oficiais"
-                icone={FileSearch}
-                descricao="Remetente, destinatário, data catalogada e resumo curatorial do acervo."
-                fonte="correspondencias/processados/correspondencias.csv"
-                explorador="Consultar contexto histórico e onomástico."
-                estudio="Conferir divergências entre etiqueta lida e catálogo."
-                altura="min-h-80"
-              />
-            </div>
-          )}
+          {aba === 'inspetor' && <AbaInspetorOcr idDocInicial={idDocInspetor} />}
         </>
       )}
     </Abas>

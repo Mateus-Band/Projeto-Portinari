@@ -4,6 +4,7 @@ import csv
 import importlib.util
 import re
 import threading
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,7 +31,15 @@ from plataforma.api.schemas.poemas import (
     PredicaoBertimbauResponse,
     TracoMorfologicoItem,
 )
-from plataforma.api.services.acervo_service import carregar_manifesto, resolver_opcional
+from plataforma.api.services.acervo_service import (
+    EXTENSOES_IMAGEM,
+    carregar_manifesto,
+    renderizar_imagem_web_jpeg,
+    resolver_opcional,
+)
+
+PAGINA_LIVRO_RE = re.compile(r"^pagina_(\d+)_")
+_CACHE_IMAGENS_OBRAS_TITULO: dict[tuple[str, int, int, str], dict[tuple[str, str], Path]] = {}
 
 TOKEN_RE = re.compile(r"\b\w+\b", re.UNICODE)
 _STOPWORDS_FALLBACK = {
@@ -271,11 +280,109 @@ def listar_poemas(
     )
 
 
+def _normalizar_titulo_busca(valor: str | None) -> str:
+    sem_acentos = (
+        unicodedata.normalize("NFKD", valor or "")
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
+    return " ".join(sem_acentos.lower().strip().split())
+
+
+def _limpar_ano_chave(valor: str | None) -> str:
+    texto = _limpar_numero_texto(valor)
+    return texto or ""
+
+
+def _mapear_imagens_livro(pasta_livro: Path | None) -> dict[int, Path]:
+    if pasta_livro is None or not pasta_livro.is_dir():
+        return {}
+    mapa: dict[int, Path] = {}
+    for item in sorted(pasta_livro.iterdir(), key=lambda p: p.name):
+        if item.suffix.lower() not in EXTENSOES_IMAGEM:
+            continue
+        match = PAGINA_LIVRO_RE.match(item.name)
+        if not match:
+            continue
+        pagina_num = int(match.group(1))
+        seguro = resolver_opcional(pasta_livro, item.name)
+        if seguro is not None and seguro.is_file():
+            mapa.setdefault(pagina_num, seguro)
+    return mapa
+
+
+def _mapear_imagens_obras(pasta_acervo: Path, manifesto: dict[str, Any]) -> dict[tuple[str, str], Path]:
+    modulos = manifesto.get("modulos") if isinstance(manifesto.get("modulos"), dict) else {}
+    obras_cfg = modulos.get("obras") if isinstance(modulos.get("obras"), dict) else {}
+
+    catalogo_path = resolver_opcional(pasta_acervo, obras_cfg.get("catalogo"))
+    imagens_dir = resolver_opcional(pasta_acervo, obras_cfg.get("imagens_dir"))
+    if catalogo_path is None or not catalogo_path.is_file() or imagens_dir is None or not imagens_dir.is_dir():
+        return {}
+
+    stat = catalogo_path.stat()
+    chave_cache = (str(catalogo_path), stat.st_mtime_ns, stat.st_size, str(imagens_dir))
+    if chave_cache in _CACHE_IMAGENS_OBRAS_TITULO:
+        return _CACHE_IMAGENS_OBRAS_TITULO[chave_cache]
+
+    mapa: dict[tuple[str, str], Path] = {}
+    with catalogo_path.open("r", encoding="utf-8-sig", errors="replace", newline="") as arquivo:
+        for row in csv.DictReader(arquivo):
+            titulo_norm = _normalizar_titulo_busca(row.get("titulo"))
+            raw_img = _limpar_texto(row.get("imagemLocal"))
+            if not titulo_norm or not raw_img:
+                continue
+            nome_img = Path(raw_img.replace("\\", "/")).name.strip()
+            alvo = resolver_opcional(imagens_dir, nome_img)
+            if alvo is None or not alvo.is_file():
+                continue
+            ano_str = _limpar_ano_chave(row.get("ano"))
+            mapa.setdefault((titulo_norm, ano_str), alvo)
+            mapa.setdefault((titulo_norm, ""), alvo)
+
+    _CACHE_IMAGENS_OBRAS_TITULO[chave_cache] = mapa
+    return mapa
+
+
+def _resolver_imagem_obra_poema(
+    pasta_acervo: Path,
+    manifesto: dict[str, Any],
+    poema: _PoemaRegistro,
+) -> Path | None:
+    if not poema.tem_obra_associada:
+        return None
+
+    modulos = manifesto.get("modulos") if isinstance(manifesto.get("modulos"), dict) else {}
+    poemas_cfg = modulos.get("poemas") if isinstance(modulos.get("poemas"), dict) else {}
+    pasta_livro = resolver_opcional(pasta_acervo, poemas_cfg.get("imagens_livro_dir"))
+    mapa_livro = _mapear_imagens_livro(pasta_livro)
+
+    if poema.pagina is not None and mapa_livro:
+        candidatos = (
+            [poema.pagina + 1, poema.pagina]
+            if poema.pagina % 2 == 1
+            else [poema.pagina, poema.pagina - 1]
+        )
+        for pag in candidatos:
+            if pag in mapa_livro:
+                return mapa_livro[pag]
+
+    titulo_norm = _normalizar_titulo_busca(poema.titulo)
+    if not titulo_norm:
+        return None
+
+    mapa_obras = _mapear_imagens_obras(pasta_acervo, manifesto)
+    ano_chave = _limpar_ano_chave(poema.ano)
+    return mapa_obras.get((titulo_norm, ano_chave)) or mapa_obras.get((titulo_norm, ""))
+
+
 def obter_poema(config: ConfigPlataforma, acervo_id: str, poema_id: str) -> PoemaDetalhe:
-    _, _, indexado = _carregar_corpus_poemas(config, acervo_id)
+    pasta_acervo, manifesto, indexado = _carregar_corpus_poemas(config, acervo_id)
     poema = indexado.por_id.get(poema_id)
     if poema is None:
         raise HTTPException(status_code=404, detail="Poema não encontrado")
+
+    tem_imagem_obra = _resolver_imagem_obra_poema(pasta_acervo, manifesto, poema) is not None
 
     return PoemaDetalhe(
         id=poema.id,
@@ -293,7 +400,29 @@ def obter_poema(config: ConfigPlataforma, acervo_id: str, poema_id: str) -> Poem
         mes_poema=poema.mes_poema,
         ano_poema=poema.ano_poema,
         tem_obra_associada=poema.tem_obra_associada,
+        tem_imagem_obra=tem_imagem_obra,
     )
+
+
+def obter_imagem_obra_poema(
+    config: ConfigPlataforma,
+    acervo_id: str,
+    poema_id: str,
+    max_lado: int = 1200,
+) -> bytes:
+    pasta_acervo, manifesto, indexado = _carregar_corpus_poemas(config, acervo_id)
+    poema = indexado.por_id.get(poema_id)
+    if poema is None:
+        raise HTTPException(status_code=404, detail="Poema não encontrado")
+
+    alvo = _resolver_imagem_obra_poema(pasta_acervo, manifesto, poema)
+    if alvo is None or not alvo.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Imagem da obra associada não disponível no acervo local",
+        )
+
+    return renderizar_imagem_web_jpeg(alvo, max_lado=max_lado)
 
 
 def obter_lexico(
@@ -686,6 +815,7 @@ def predizer_bertimbau(
                 model=str(dir_bertimbau),
                 tokenizer=str(dir_bertimbau),
                 truncation=True,
+                model_kwargs={"local_files_only": True},
             )
             _MODELO_CACHE[chave_modelo] = clf
 

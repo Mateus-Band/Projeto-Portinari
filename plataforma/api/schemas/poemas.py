@@ -36,6 +36,7 @@ class PoemaDetalhe(BaseModel):
     mes_poema: str | None = None
     ano_poema: str | None = None
     tem_obra_associada: bool
+    tem_imagem_obra: bool = False
 
 
 class PoemasPaginadosResponse(BaseModel):

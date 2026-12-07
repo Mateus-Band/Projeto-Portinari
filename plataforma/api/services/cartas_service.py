@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 import json
-import mimetypes
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -25,6 +24,7 @@ from plataforma.api.schemas.poemas import ArestaGrafo, GrafoResponse, NoGrafo
 from plataforma.api.services.acervo_service import (
     EXTENSOES_IMAGEM,
     carregar_manifesto,
+    renderizar_imagem_web_jpeg,
     resolver_opcional,
 )
 
@@ -507,10 +507,15 @@ def obter_ocr_carta(
 
 
 def obter_imagem_carta(
-    config: ConfigPlataforma, acervo_id: str, id_doc: str, arquivo: str
-) -> tuple[Path, str]:
+    config: ConfigPlataforma,
+    acervo_id: str,
+    id_doc: str,
+    arquivo: str,
+    max_lado: int = 1200,
+) -> bytes:
     if (
         not arquivo
+        or "\x00" in arquivo
         or "/" in arquivo
         or "\\" in arquivo
         or ".." in arquivo
@@ -522,7 +527,7 @@ def obter_imagem_carta(
     pasta_acervo, corr_cfg, indexado = _carregar_cartas(config, acervo_id)
     _, ocr = _localizar_carta_e_ocr(indexado, id_doc)
 
-    if ocr is not None and ocr.arquivos and arquivo not in ocr.arquivos:
+    if ocr is None or arquivo not in ocr.arquivos:
         raise HTTPException(
             status_code=404, detail="Imagem não associada a esta correspondência"
         )
@@ -538,5 +543,4 @@ def obter_imagem_carta(
     if not alvo.is_file():
         raise HTTPException(status_code=404, detail="Imagem da correspondência não encontrada")
 
-    media_type = mimetypes.guess_type(alvo.name)[0] or "application/octet-stream"
-    return alvo, media_type
+    return renderizar_imagem_web_jpeg(alvo, max_lado=max_lado)

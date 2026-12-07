@@ -7,11 +7,21 @@ export interface AbaDef {
 
 interface Props {
   abas: AbaDef[]
+  abaAtiva?: string
+  onMudarAba?: (id: string) => void
   children: (abaAtiva: string) => React.ReactNode
 }
 
-export default function Abas({ abas, children }: Props) {
-  const [ativa, setAtiva] = useState(abas[0].id)
+export default function Abas({ abas, abaAtiva, onMudarAba, children }: Props) {
+  const [ativaInterna, setAtivaInterna] = useState(abas[0].id)
+  const ativa = abaAtiva ?? ativaInterna
+
+  const selecionarAba = (id: string) => {
+    if (abaAtiva === undefined) {
+      setAtivaInterna(id)
+    }
+    onMudarAba?.(id)
+  }
 
   return (
     <div>
@@ -24,7 +34,7 @@ export default function Abas({ abas, children }: Props) {
             role="tab"
             aria-selected={ativa === id}
             aria-controls={`painel-${id}`}
-            onClick={() => setAtiva(id)}
+            onClick={() => selecionarAba(id)}
             className={[
               '-mb-px min-h-11 border-b-2 px-4 py-2 text-sm font-medium transition-colors',
               ativa === id
