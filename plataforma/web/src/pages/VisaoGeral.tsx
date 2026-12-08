@@ -105,7 +105,7 @@ function PranchaGeometricaGenerica({ estudo }: { estudo: EstudoGenericoDestaque 
 }
 
 export default function VisaoGeral() {
-  const { modo, acervo, apiOnline, erroAuth, setDialogoTokenAberto } = usePlataforma()
+  const { modo, acervo, apiOnline, modoVitrine, erroAuth, setDialogoTokenAberto } = usePlataforma()
 
   const [indiceObra, setIndiceObra] = useState(0)
   const [detalhesPorObra, setDetalhesPorObra] = useState<Record<string, ObraDetalhe>>({})
@@ -126,10 +126,11 @@ export default function VisaoGeral() {
   const obraCurada = obrasApi[indiceSeguro]
   const estudoAtivo = estudosDemo[indiceSeguro]
 
+  const dadosAtivos = apiOnline || modoVitrine
   const mostrandoAcervoVivo =
     perfil.prancha.tipo === 'api-obras' &&
     !ehDemo &&
-    apiOnline &&
+    dadosAtivos &&
     !erroAuth &&
     acervo.id === 'portinari'
   const detalheAtivo =
@@ -162,7 +163,7 @@ export default function VisaoGeral() {
   }, [acervo.id, detalhesPorObra, mostrandoAcervoVivo, obraCurada])
 
   useEffect(() => {
-    if (ehDemo || perfil.prancha.tipo !== 'api-obras' || !apiOnline || erroAuth) return
+    if (ehDemo || perfil.prancha.tipo !== 'api-obras' || !dadosAtivos || erroAuth) return
     let cancelado = false
 
     api
@@ -177,7 +178,7 @@ export default function VisaoGeral() {
     return () => {
       cancelado = true
     }
-  }, [acervo.id, apiOnline, ehDemo, erroAuth, perfil.prancha.tipo])
+  }, [acervo.id, dadosAtivos, ehDemo, erroAuth, perfil.prancha.tipo])
 
   const obraAlvoId = obraCurada?.id ?? ''
   const carregarImagemHero = useCallback(

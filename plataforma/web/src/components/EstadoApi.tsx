@@ -1,4 +1,4 @@
-import { AlertTriangle, Inbox, KeyRound, RefreshCw, WifiOff } from 'lucide-react'
+import { AlertTriangle, Inbox, Info, KeyRound, RefreshCw, WifiOff } from 'lucide-react'
 import { ErroApi } from '../api/client'
 import { usePlataforma } from '../context/PlataformaContext'
 
@@ -119,6 +119,27 @@ export function EstadoVazio({
       <Inbox size={22} className="text-tinta-suave" />
       <p className="mt-2.5 text-sm font-semibold text-tinta">{titulo}</p>
       <p className="mt-1 max-w-md text-xs text-tinta-suave">{descricao}</p>
+    </div>
+  )
+}
+
+export function AvisoModoVitrine({
+  titulo,
+  descricao,
+}: {
+  titulo: string
+  descricao: string
+}) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-2.5 rounded-lg border border-explorador/30 bg-explorador-claro/65 px-3.5 py-2.5 text-xs leading-relaxed text-tinta"
+    >
+      <Info size={15} className="mt-0.5 shrink-0 text-explorador" />
+      <div>
+        <p className="font-semibold">{titulo}</p>
+        <p className="mt-0.5 text-tinta-suave">{descricao}</p>
+      </div>
     </div>
   )
 }

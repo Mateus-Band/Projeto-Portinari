@@ -69,3 +69,15 @@ npm run build
 ```
 
 O pacote compilado fica em `plataforma/web/dist/`.
+
+## Vitrine estática e GitHub Pages
+
+Para publicar no GitHub Pages mesmo sem a API FastAPI hospedada, o frontend detecta `GET /api/v1/health` e usa a vitrine sanitizada em `plataforma/web/public/vitrine/portinari/` caso a API não responda (mantendo prioridade para a API local ou configurada via `VITE_API_URL` quando ativa).
+
+Para atualizar os JSONs agregados e as miniaturas redimensionadas (sem EXIF, sem fac-símiles de cartas e sem caminhos de disco):
+
+```bash
+uv run python -m plataforma.scripts.exportar_vitrine_estatica
+```
+
+O workflow [`.github/workflows/deploy-plataforma.yml`](../.github/workflows/deploy-plataforma.yml) compila `plataforma/web` e valida antes de publicar que `dist/` contém a vitrine, não inclui `.csv`, `.jsonl`, `.db`, `.sqlite` ou `manifesto.json` e mantém todos os arquivos abaixo de `5 MB`.

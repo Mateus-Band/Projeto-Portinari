@@ -3,7 +3,7 @@ import { Play } from 'lucide-react'
 import { api } from '../api/client'
 import type { ExecutarPoemasEstudioResponse, ParametrosPoemasEstudio } from '../api/types'
 import Abas, { type AbaDef } from '../components/Abas'
-import { ErroApiPainel } from '../components/EstadoApi'
+import { AvisoModoVitrine, ErroApiPainel } from '../components/EstadoApi'
 import AbaCatalogoPoemas from '../components/poemas/AbaCatalogoPoemas'
 import AbaClassificadorBertimbau from '../components/poemas/AbaClassificadorBertimbau'
 import AbaLexicoMorfologia from '../components/poemas/AbaLexicoMorfologia'
@@ -21,10 +21,10 @@ const ABAS: AbaDef[] = [
 ]
 
 export default function Poemas() {
-  const { modo, acervo, apiOnline, erroAuth } = usePlataforma()
+  const { modo, acervo, apiOnline, modoVitrine, erroAuth } = usePlataforma()
 
   const [modoGrafo, setModoGrafo] = useState<'arvore12' | 'api'>(() =>
-    apiOnline && !erroAuth ? 'api' : 'arvore12'
+    (apiOnline || modoVitrine) && !erroAuth ? 'api' : 'arvore12'
   )
 
   const [modelo, setModelo] = useState<ParametrosPoemasEstudio['modelo']>('lexico')
@@ -174,14 +174,21 @@ export default function Poemas() {
 
               <button
                 type="submit"
-                disabled={executando}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-estudio px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 disabled:opacity-60"
+                disabled={executando || modoVitrine}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-estudio px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Play size={14} />
                 {executando ? 'Executando...' : 'Executar análise'}
               </button>
             </div>
           </form>
+
+          {modoVitrine && (
+            <AvisoModoVitrine
+              titulo="Execução disponível com API FastAPI conectada"
+              descricao="Na vitrine estática os parâmetros do formulário ficam visíveis para referência, mas executar tokenização ou modelos no corpus exige o servidor Python local."
+            />
+          )}
 
           {erroEstudio !== null && (
             <ErroApiPainel erro={erroEstudio} onTentarNovamente={() => void executarEstudio()} />

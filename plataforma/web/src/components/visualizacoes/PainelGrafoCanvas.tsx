@@ -34,7 +34,7 @@ function raioDoNo(frequencia: number): number {
   return 18 + ((frequencia - 16) / 11) * 8
 }
 
-export default function PainelGrafoCanvas({ raizInicial = 'água', altura = 440 }: Props) {
+export default function PainelGrafoCanvas({ raizInicial = 'águas', altura = 440 }: Props) {
   const { modo } = usePlataforma()
   const emEstudio = modo === 'estudio'
 

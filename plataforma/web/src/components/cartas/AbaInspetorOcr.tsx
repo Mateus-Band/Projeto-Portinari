@@ -18,7 +18,7 @@ import ImagemAutenticada from '../ImagemAutenticada'
 const ATALHOS_DOC = ['CO_0001', 'CO_0002', 'CO_0003']
 
 export default function AbaInspetorOcr({ idDocInicial = 'CO_0001' }: { idDocInicial?: string }) {
-  const { acervo, modo } = usePlataforma()
+  const { acervo, modo, modoVitrine } = usePlataforma()
   const corAcento = modo === 'estudio' ? 'text-estudio' : 'text-explorador'
 
   const [docInput, setDocInput] = useState(idDocInicial)
@@ -201,8 +201,16 @@ export default function AbaInspetorOcr({ idDocInicial = 'CO_0001' }: { idDocInic
 
               {paginas.length === 0 ? (
                 <EstadoVazio
-                  titulo="Sem páginas listadas no OCR"
-                  descricao="Este documento não possui arquivos digitalizados associados no manifesto de OCR."
+                  titulo={
+                    modoVitrine
+                      ? 'Fac-símiles restritos à API autenticada'
+                      : 'Sem páginas listadas no OCR'
+                  }
+                  descricao={
+                    modoVitrine
+                      ? 'A vitrine pública exibe metadados e transcrições de amostra sem as imagens das cartas.'
+                      : 'Este documento não possui arquivos digitalizados associados no manifesto de OCR.'
+                  }
                 />
               ) : (
                 <div className="space-y-3">

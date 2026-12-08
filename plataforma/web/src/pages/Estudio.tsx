@@ -8,7 +8,7 @@ import type {
   StatusModelosResponse,
 } from '../api/types'
 import Abas, { type AbaDef } from '../components/Abas'
-import { CarregandoPainel, ErroApiPainel } from '../components/EstadoApi'
+import { AvisoModoVitrine, CarregandoPainel, ErroApiPainel } from '../components/EstadoApi'
 import AbaExtratorPaleta from '../components/obras/AbaExtratorPaleta'
 import { PainelGraficoLazy } from '../components/visualizacoes/CarregadoresLazy'
 import { usePlataforma } from '../context/PlataformaContext'
@@ -20,7 +20,7 @@ const ABAS: AbaDef[] = [
 ]
 
 export default function Estudio() {
-  const { modo, setModo, acervo, recarregarConexao } = usePlataforma()
+  const { modo, setModo, acervo, modoVitrine, recarregarConexao } = usePlataforma()
   const corAcento = modo === 'estudio' ? 'text-estudio' : 'text-explorador'
   const corBarra = modo === 'estudio' ? '#c2590a' : '#1a6fb5'
 
@@ -158,12 +158,18 @@ export default function Estudio() {
                   <ErroApiPainel erro={erroDiag} onTentarNovamente={() => void revalidarTudo()} />
                 ) : (
                   <div className="space-y-5">
+                    {modoVitrine && (
+                      <AvisoModoVitrine
+                        titulo="Modo vitrine estática ativo"
+                        descricao="Este diagnóstico reflete a amostra pública exportada no build estático; para execuções sob demanda e status ao vivo, conecte a API FastAPI."
+                      />
+                    )}
                     {health && (
                       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         {[
                           { rotulo: 'Status', valor: health.status.toUpperCase() },
                           { rotulo: 'Versão da API', valor: health.versao },
-                          { rotulo: 'Ambiente', valor: health.ambiente },
+                          { rotulo: 'Ambiente', valor: modoVitrine ? 'Vitrine estática' : health.ambiente },
                           {
                             rotulo: 'Dados locais',
                             valor: health.dados_disponiveis ? 'Disponíveis' : 'Ausentes',
@@ -361,14 +367,21 @@ export default function Estudio() {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      disabled={executandoPoemas}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-estudio px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 disabled:opacity-60"
+                      disabled={executandoPoemas || modoVitrine}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-estudio px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <Play size={14} />
                       {executandoPoemas ? 'Executando...' : 'Executar pipeline'}
                     </button>
                   </div>
                 </form>
+
+                {modoVitrine && (
+                  <AvisoModoVitrine
+                    titulo="Execução disponível apenas com API conectada"
+                    descricao="Na vitrine estática os parâmetros do pipeline ficam visíveis para referência; para processar poemas ou textos no servidor, inicie a API FastAPI."
+                  />
+                )}
 
                 {erroPoemas !== null && (
                   <ErroApiPainel

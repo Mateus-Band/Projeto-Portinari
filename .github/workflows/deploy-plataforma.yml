@@ -49,6 +49,32 @@ jobs:
       - name: Garantir arquivo .nojekyll
         run: touch plataforma/web/dist/.nojekyll
 
+      - name: Validar artefato da vitrine (sem dados privados e < 5MB)
+        shell: bash
+        run: |
+          if [ ! -f "plataforma/web/dist/vitrine/portinari/indice.json" ]; then
+            echo "::error::Vitrine estática ausente em plataforma/web/dist/vitrine/portinari/indice.json"
+            exit 1
+          fi
+
+          PROIBIDOS=$(find plataforma/web/dist -type f \( -iname '*.csv' -o -iname '*.jsonl' -o -iname '*.db' -o -iname '*.sqlite' -o -name 'manifesto.json' \))
+          if [ -n "$PROIBIDOS" ]; then
+            echo "::error::Arquivos de dataset bruto detectados em plataforma/web/dist:"
+            echo "$PROIBIDOS"
+            exit 1
+          fi
+
+          LIMITE_BYTES=5242880
+          while IFS= read -r -d '' ARQ; do
+            TAM=$(stat -c%s "$ARQ")
+            if [ "$TAM" -gt "$LIMITE_BYTES" ]; then
+              echo "::error file=$ARQ::Arquivo acima de 5 MB detectado em dist ($TAM bytes)."
+              exit 1
+            fi
+          done < <(find plataforma/web/dist -type f -print0)
+
+          echo "Artefato dist validado com sucesso."
+
       - name: Enviar artefato do Pages
         uses: actions/upload-pages-artifact@v3
         with:

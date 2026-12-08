@@ -3,14 +3,14 @@ import { Check, Copy, Pipette, Upload } from 'lucide-react'
 import { api } from '../../api/client'
 import type { ExtracaoPaletaResponse } from '../../api/types'
 import { usePlataforma } from '../../context/PlataformaContext'
-import { ErroApiPainel } from '../EstadoApi'
+import { AvisoModoVitrine, ErroApiPainel } from '../EstadoApi'
 import { rotuloFaixa } from './faixasCromaticas'
 
 const LIMITE_BYTES = 10 * 1024 * 1024
 const TIPOS_ACEITOS = ['image/jpeg', 'image/png', 'image/webp']
 
 export default function AbaExtratorPaleta() {
-  const { acervo, modo } = usePlataforma()
+  const { acervo, modo, modoVitrine } = usePlataforma()
   const emEstudio = modo === 'estudio'
 
   const [arquivo, setArquivo] = useState<File | null>(null)
@@ -109,6 +109,13 @@ export default function AbaExtratorPaleta() {
           )}
         </div>
 
+        {modoVitrine && (
+          <AvisoModoVitrine
+            titulo="Extrator disponível com API FastAPI conectada"
+            descricao="O processamento de imagens enviadas pelo navegador requer o backend Python em execução."
+          />
+        )}
+
         <label
           htmlFor="upload-paleta-imagem"
           onDragOver={(e) => e.preventDefault()}
@@ -173,7 +180,7 @@ export default function AbaExtratorPaleta() {
 
           <button
             type="submit"
-            disabled={!arquivo || enviando}
+            disabled={!arquivo || enviando || modoVitrine}
             className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-estudio px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Pipette size={15} />

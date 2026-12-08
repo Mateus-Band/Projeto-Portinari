@@ -85,9 +85,12 @@ def _contar_linhas_jsonl(caminho: Path | None) -> int:
 def _tem_arquivos_imagem(pasta: Path | None) -> bool:
     if pasta is None or not pasta.is_dir():
         return False
+    base = pasta.resolve()
     return any(
-        item.is_file() and item.suffix.lower() in EXTENSOES_IMAGEM
-        for item in pasta.iterdir()
+        item.is_file()
+        and item.suffix.lower() in EXTENSOES_IMAGEM
+        and item.resolve().is_relative_to(base)
+        for item in base.rglob("*")
     )
 
 
