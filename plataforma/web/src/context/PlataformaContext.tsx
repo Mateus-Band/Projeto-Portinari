@@ -7,7 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, definirTokenSessao, ErroApi, obterTokenSessao } from '../api/client'
+import {
+  api,
+  definirTokenSessao,
+  ErroApi,
+  obterTokenSessao,
+  resetarFonteDados,
+  usandoVitrineEstatica,
+} from '../api/client'
 import type { ResumoAcervo, StatusModelosResponse } from '../api/types'
 import { ACERVO_ARTISTA_2, ehAcervoDemonstrativo, obterPerfilEditorial } from '../config/perfisAcervos'
 
@@ -31,6 +38,7 @@ interface PlataformaState {
   acervo: Acervo
   selecionarAcervo: (id: string) => void
   apiOnline: boolean
+  modoVitrine: boolean
   erroAuth: boolean
   carregandoConexao: boolean
   statusModelos: StatusModelosResponse | null
@@ -84,6 +92,7 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
   const [acervos, setAcervos] = useState<Acervo[]>(ACERVOS_INICIAIS)
   const [acervo, setAcervo] = useState<Acervo>(acervoInicial)
   const [apiOnline, setApiOnline] = useState(false)
+  const [modoVitrine, setModoVitrine] = useState(false)
   const [erroAuth, setErroAuth] = useState(false)
   const [carregandoConexao, setCarregandoConexao] = useState(true)
   const [statusModelos, setStatusModelos] = useState<StatusModelosResponse | null>(null)
@@ -123,6 +132,7 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const recarregarConexao = useCallback(async () => {
+    resetarFonteDados()
     const seq = ++requisicaoSeqRef.current
     const alvoId = acervoAlvoRef.current
     setCarregandoConexao(true)
@@ -138,7 +148,9 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
       acervoAlvoRef.current = selecionado.id
       localStorage.setItem(CHAVE_ACERVO, selecionado.id)
 
-      setApiOnline(true)
+      const emVitrine = usandoVitrineEstatica()
+      setModoVitrine(emVitrine)
+      setApiOnline(!emVitrine)
       setErroAuth(false)
 
       if (ehAcervoDemonstrativo(selecionado.id)) {
@@ -155,6 +167,7 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
       }
     } catch (erro) {
       if (seq !== requisicaoSeqRef.current) return
+      setModoVitrine(false)
       if (erro instanceof ErroApi && (erro.status === 401 || erro.status === 403)) {
         setApiOnline(true)
         setErroAuth(true)
@@ -209,6 +222,7 @@ export function PlataformaProvider({ children }: { children: ReactNode }) {
         acervo,
         selecionarAcervo,
         apiOnline,
+        modoVitrine,
         erroAuth,
         carregandoConexao,
         statusModelos,

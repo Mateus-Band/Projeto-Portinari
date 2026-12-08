@@ -366,3 +366,20 @@ export interface ExtracaoPaletaResponse {
   altura_original: number
   n_pixels_amostrados: number
 }
+
+export class ErroApi extends Error {
+  status: number
+  detalhe?: string
+
+  constructor(mensagem: string, status: number, detalhe?: string) {
+    super(mensagem)
+    this.name = 'ErroApi'
+    this.status = status
+    this.detalhe = detalhe
+  }
+}
+
+export interface ImagemObjeto {
+  url: string
+  revogar: () => void
+}

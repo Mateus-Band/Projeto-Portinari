@@ -31,6 +31,7 @@ from plataforma.api.services.acervo_service import (
 ANO_REGEX = re.compile(r"(1[89]\d{2}|20\d{2})")
 DOC_CANONICO_REGEX = re.compile(r"^(?:CO[_-])?(?:CO[_-])?(\d+)$", re.IGNORECASE)
 _CACHE_CARTAS: dict[tuple[Any, ...], _AcervoCartasIndexado] = {}
+_CACHE_IMAGENS_CARTAS: dict[str, dict[str, Path]] = {}
 
 
 @dataclass(frozen=True)
@@ -506,6 +507,46 @@ def obter_ocr_carta(
     )
 
 
+def _indexar_imagens_cartas(imagens_dir: Path) -> dict[str, Path]:
+    base = imagens_dir.resolve()
+    indice: dict[str, Path] = {}
+    for item in sorted(base.rglob("*")):
+        if not item.is_file() or item.suffix.lower() not in EXTENSOES_IMAGEM:
+            continue
+        resolvido = item.resolve()
+        if resolvido.is_relative_to(base):
+            indice.setdefault(item.name, resolvido)
+    _CACHE_IMAGENS_CARTAS[str(base)] = indice
+    return indice
+
+
+def _localizar_imagem_carta(imagens_dir: Path, arquivo: str) -> Path | None:
+    alvo = resolver_caminho_seguro(imagens_dir, arquivo)
+    if alvo.is_file():
+        return alvo
+
+    base = imagens_dir.resolve()
+    indice = _CACHE_IMAGENS_CARTAS.get(str(base))
+    if indice is not None:
+        candidato = indice.get(arquivo)
+        if (
+            candidato is not None
+            and candidato.is_file()
+            and candidato.resolve().is_relative_to(base)
+        ):
+            return candidato
+
+    indice = _indexar_imagens_cartas(base)
+    candidato = indice.get(arquivo)
+    if (
+        candidato is not None
+        and candidato.is_file()
+        and candidato.resolve().is_relative_to(base)
+    ):
+        return candidato
+    return None
+
+
 def obter_imagem_carta(
     config: ConfigPlataforma,
     acervo_id: str,
@@ -539,8 +580,8 @@ def obter_imagem_carta(
             detail="Imagens de correspondências não sincronizadas no acervo local",
         )
 
-    alvo = resolver_caminho_seguro(imagens_dir, arquivo)
-    if not alvo.is_file():
+    alvo = _localizar_imagem_carta(imagens_dir, arquivo)
+    if alvo is None:
         raise HTTPException(status_code=404, detail="Imagem da correspondência não encontrada")
 
     return renderizar_imagem_web_jpeg(alvo, max_lado=max_lado)

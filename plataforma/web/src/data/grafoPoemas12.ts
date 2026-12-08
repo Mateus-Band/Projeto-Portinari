@@ -1,50 +1,50 @@
 export const PALAVRAS_PRE_SELECIONADAS = [
+  'céu',
   'lua',
   'olhos',
-  'só',
   'vento',
-  'sempre',
   'sol',
   'terra',
   'casa',
+  'noite',
   'mar',
-  'todos',
-  'água',
-  'tudo',
+  'povoado',
+  'vi',
+  'águas',
 ] as const
 
 export type PalavraGrafo = (typeof PALAVRAS_PRE_SELECIONADAS)[number]
 
-/** Número de poemas em que cada palavra ocorre (poemas_palavras.csv). */
+/** Número de poemas em que cada palavra ocorre (poemas_palavras.csv, filtrando stopwords_pt.txt). */
 export const FREQUENCIA_POEMAS: Record<PalavraGrafo, number> = {
+  céu: 27,
   lua: 27,
   olhos: 26,
-  só: 26,
   vento: 26,
-  sempre: 25,
   sol: 25,
   terra: 21,
   casa: 20,
+  noite: 20,
   mar: 19,
-  todos: 18,
-  água: 17,
-  tudo: 16,
+  povoado: 19,
+  vi: 18,
+  águas: 18,
 }
 
-/** Matriz simétrica de coocorrência por poema (poemas_palavras.csv). */
+/** Matriz simétrica de coocorrência por poema (poemas_palavras.csv, sem stopwords). */
 export const MATRIZ_COOCORRENCIA: Record<PalavraGrafo, Record<PalavraGrafo, number>> = {
-  lua: { lua: 27, olhos: 11, só: 8, vento: 9, sempre: 7, sol: 12, terra: 5, casa: 8, mar: 5, todos: 4, água: 5, tudo: 5 },
-  olhos: { lua: 11, olhos: 26, só: 7, vento: 9, sempre: 11, sol: 7, terra: 6, casa: 8, mar: 5, todos: 5, água: 10, tudo: 7 },
-  só: { lua: 8, olhos: 7, só: 26, vento: 4, sempre: 9, sol: 3, terra: 3, casa: 5, mar: 4, todos: 5, água: 6, tudo: 4 },
-  vento: { lua: 9, olhos: 9, só: 4, vento: 26, sempre: 9, sol: 5, terra: 5, casa: 5, mar: 3, todos: 2, água: 2, tudo: 3 },
-  sempre: { lua: 7, olhos: 11, só: 9, vento: 9, sempre: 25, sol: 4, terra: 7, casa: 4, mar: 5, todos: 5, água: 8, tudo: 4 },
-  sol: { lua: 12, olhos: 7, só: 3, vento: 5, sempre: 4, sol: 25, terra: 9, casa: 10, mar: 4, todos: 6, água: 5, tudo: 3 },
-  terra: { lua: 5, olhos: 6, só: 3, vento: 5, sempre: 7, sol: 9, terra: 21, casa: 4, mar: 5, todos: 6, água: 4, tudo: 4 },
-  casa: { lua: 8, olhos: 8, só: 5, vento: 5, sempre: 4, sol: 10, terra: 4, casa: 20, mar: 2, todos: 5, água: 4, tudo: 4 },
-  mar: { lua: 5, olhos: 5, só: 4, vento: 3, sempre: 5, sol: 4, terra: 5, casa: 2, mar: 19, todos: 2, água: 5, tudo: 4 },
-  todos: { lua: 4, olhos: 5, só: 5, vento: 2, sempre: 5, sol: 6, terra: 6, casa: 5, mar: 2, todos: 18, água: 5, tudo: 3 },
-  água: { lua: 5, olhos: 10, só: 6, vento: 2, sempre: 8, sol: 5, terra: 4, casa: 4, mar: 5, todos: 5, água: 17, tudo: 2 },
-  tudo: { lua: 5, olhos: 7, só: 4, vento: 3, sempre: 4, sol: 3, terra: 4, casa: 4, mar: 4, todos: 3, água: 2, tudo: 16 },
+  céu: { céu: 27, lua: 9, olhos: 6, vento: 5, sol: 3, terra: 6, casa: 7, noite: 6, mar: 6, povoado: 4, vi: 3, águas: 7 },
+  lua: { céu: 9, lua: 27, olhos: 11, vento: 9, sol: 12, terra: 5, casa: 8, noite: 11, mar: 5, povoado: 4, vi: 6, águas: 6 },
+  olhos: { céu: 6, lua: 11, olhos: 26, vento: 9, sol: 7, terra: 6, casa: 8, noite: 5, mar: 5, povoado: 6, vi: 3, águas: 5 },
+  vento: { céu: 5, lua: 9, olhos: 9, vento: 26, sol: 5, terra: 5, casa: 5, noite: 7, mar: 3, povoado: 5, vi: 4, águas: 6 },
+  sol: { céu: 3, lua: 12, olhos: 7, vento: 5, sol: 25, terra: 9, casa: 10, noite: 4, mar: 4, povoado: 3, vi: 7, águas: 6 },
+  terra: { céu: 6, lua: 5, olhos: 6, vento: 5, sol: 9, terra: 21, casa: 4, noite: 3, mar: 5, povoado: 4, vi: 1, águas: 7 },
+  casa: { céu: 7, lua: 8, olhos: 8, vento: 5, sol: 10, terra: 4, casa: 20, noite: 2, mar: 2, povoado: 5, vi: 5, águas: 2 },
+  noite: { céu: 6, lua: 11, olhos: 5, vento: 7, sol: 4, terra: 3, casa: 2, noite: 20, mar: 3, povoado: 2, vi: 2, águas: 5 },
+  mar: { céu: 6, lua: 5, olhos: 5, vento: 3, sol: 4, terra: 5, casa: 2, noite: 3, mar: 19, povoado: 3, vi: 6, águas: 8 },
+  povoado: { céu: 4, lua: 4, olhos: 6, vento: 5, sol: 3, terra: 4, casa: 5, noite: 2, mar: 3, povoado: 19, vi: 4, águas: 3 },
+  vi: { céu: 3, lua: 6, olhos: 3, vento: 4, sol: 7, terra: 1, casa: 5, noite: 2, mar: 6, povoado: 4, vi: 18, águas: 5 },
+  águas: { céu: 7, lua: 6, olhos: 5, vento: 6, sol: 6, terra: 7, casa: 2, noite: 5, mar: 8, povoado: 3, vi: 5, águas: 18 },
 }
 
 export interface NoArvore {
@@ -95,9 +95,9 @@ export function construirArvoreCoocorrencia(
   const ordenadasDaRaiz = ordenarPorPesoEFrequencia(raiz, restantes)
   const hubPrincipal = ordenadasDaRaiz[0]
 
-  // Para raízes de altíssima frequência (lua, olhos), reduz a margem em 1 para preservar ramificação legível.
+  // Para raízes de altíssima frequência (céu, lua, olhos), reduz a margem em 1 para preservar ramificação legível.
   const margemEfetiva =
-    raiz === 'lua' || raiz === 'olhos' ? Math.min(margem, 2) : margem
+    raiz === 'céu' || raiz === 'lua' || raiz === 'olhos' ? Math.min(margem, 2) : margem
 
   const candidatasHub: PalavraGrafo[] = []
   const candidatasRaiz: PalavraGrafo[] = []

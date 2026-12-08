@@ -1,31 +1,115 @@
-import type {
-  AvaliacaoClassificadorResponse,
-  CartasPaginadasResponse,
-  EstatisticasCartasResponse,
-  ExecutarPoemasEstudioResponse,
-  ExtracaoPaletaResponse,
-  FiltroCartas,
-  FiltroObras,
-  FiltroPoemas,
-  GrafoResponse,
-  HealthResponse,
-  InspecaoCartaOcr,
-  LexicoResponse,
-  MorfologiaResponse,
-  ObraDetalhe,
-  ObrasPaginadasResponse,
-  PaletasObrasResponse,
-  ParametrosPoemasEstudio,
-  PoemaDetalhe,
-  PoemasPaginadosResponse,
-  PredicaoBertimbauResponse,
-  ResumoAcervo,
-  StatusModelosResponse,
-  StatusMusicalizacaoResponse,
+import {
+  ErroApi,
+  type AvaliacaoClassificadorResponse,
+  type CartasPaginadasResponse,
+  type EstatisticasCartasResponse,
+  type ExecutarPoemasEstudioResponse,
+  type ExtracaoPaletaResponse,
+  type FiltroCartas,
+  type FiltroObras,
+  type FiltroPoemas,
+  type GrafoResponse,
+  type HealthResponse,
+  type ImagemObjeto,
+  type InspecaoCartaOcr,
+  type LexicoResponse,
+  type MorfologiaResponse,
+  type ObraDetalhe,
+  type ObrasPaginadasResponse,
+  type PaletasObrasResponse,
+  type ParametrosPoemasEstudio,
+  type PoemaDetalhe,
+  type PoemasPaginadosResponse,
+  type PredicaoBertimbauResponse,
+  type ResumoAcervo,
+  type StatusModelosResponse,
+  type StatusMusicalizacaoResponse,
 } from './types'
+import { vitrineApi } from './vitrineEstatica'
+
+export { ErroApi, type ImagemObjeto }
 
 const ORIGEM_API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '')
 export const API_BASE = `${ORIGEM_API}/api/v1`
+
+type FonteDados = 'api' | 'vitrine'
+let fonteCache: FonteDados | null = null
+let fonteEmCurso: Promise<FonteDados> | null = null
+
+export function resetarFonteDados(): void {
+  fonteCache = null
+  fonteEmCurso = null
+}
+
+export function usandoVitrineEstatica(): boolean {
+  return fonteCache === 'vitrine'
+}
+
+async function testarApiDisponivel(): Promise<boolean> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 1800)
+  try {
+    const resp = await fetch(`${API_BASE}/health`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (!resp.ok) return false
+    const tipo = (resp.headers.get('content-type') ?? '').toLowerCase()
+    if (!tipo.includes('application/json')) return false
+    const payload = (await resp.json().catch(() => null)) as { status?: unknown } | null
+    return payload?.status === 'ok'
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+async function testarVitrineDisponivel(): Promise<boolean> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 4000)
+  try {
+    const resp = await fetch(`${import.meta.env.BASE_URL}vitrine/portinari/indice.json`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (!resp.ok) return false
+    const tipo = (resp.headers.get('content-type') ?? '').toLowerCase()
+    if (!tipo.includes('application/json')) return false
+    const payload = (await resp.json().catch(() => null)) as Record<string, unknown> | null
+    return Boolean(payload && typeof payload === 'object' && 'resumo' in payload)
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+export async function resolverFonteDados(): Promise<FonteDados> {
+  if (fonteCache !== null) return fonteCache
+  if (fonteEmCurso !== null) return fonteEmCurso
+
+  fonteEmCurso = (async (): Promise<FonteDados> => {
+    if (await testarApiDisponivel()) {
+      fonteCache = 'api'
+      return 'api'
+    }
+    if (await testarVitrineDisponivel()) {
+      fonteCache = 'vitrine'
+      return 'vitrine'
+    }
+    fonteCache = 'api'
+    return 'api'
+  })().finally(() => {
+    fonteEmCurso = null
+  })
+
+  return fonteEmCurso
+}
+
+async function despachar<T>(aoVivo: () => Promise<T>, estatico: () => Promise<T>): Promise<T> {
+  return (await resolverFonteDados()) === 'vitrine' ? estatico() : aoVivo()
+}
 
 const CHAVE_TOKEN_SESSAO = 'plataforma.apiToken'
 let tokenMemoria: string | null = null
@@ -64,23 +148,6 @@ export function obterTokenSessao(): string | null {
 function cabecalhosAutenticacao(): Record<string, string> {
   const token = obterTokenSessao()
   return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
-export class ErroApi extends Error {
-  status: number
-  detalhe?: string
-
-  constructor(mensagem: string, status: number, detalhe?: string) {
-    super(mensagem)
-    this.name = 'ErroApi'
-    this.status = status
-    this.detalhe = detalhe
-  }
-}
-
-export interface ImagemObjeto {
-  url: string
-  revogar: () => void
 }
 
 function montarQuery(params?: Record<string, string | number | boolean | undefined>): string {
@@ -146,165 +213,266 @@ async function requisitarImagemObjeto(caminho: string, timeoutMs = 15000): Promi
 }
 
 export const api = {
-  health: () => requisitarJson<HealthResponse>('/health', undefined, 2500),
+  health: () =>
+    despachar(
+      () => requisitarJson<HealthResponse>('/health', undefined, 2500),
+      () => vitrineApi.health()
+    ),
 
-  listarAcervos: () => requisitarJson<ResumoAcervo[]>('/acervos', undefined, 3000),
+  listarAcervos: () =>
+    despachar(
+      () => requisitarJson<ResumoAcervo[]>('/acervos', undefined, 3000),
+      () => vitrineApi.listarAcervos()
+    ),
 
   obterAcervo: (id: string) =>
-    requisitarJson<ResumoAcervo>(`/acervos/${encodeURIComponent(id)}`, undefined, 2500),
+    despachar(
+      () => requisitarJson<ResumoAcervo>(`/acervos/${encodeURIComponent(id)}`, undefined, 2500),
+      () => vitrineApi.obterAcervo(id)
+    ),
 
   obterStatusModelos: (id: string) =>
-    requisitarJson<StatusModelosResponse>(
-      `/acervos/${encodeURIComponent(id)}/status-modelos`,
-      undefined,
-      2500
+    despachar(
+      () =>
+        requisitarJson<StatusModelosResponse>(
+          `/acervos/${encodeURIComponent(id)}/status-modelos`,
+          undefined,
+          2500
+        ),
+      () => vitrineApi.obterStatusModelos(id)
     ),
 
   listarPoemas: (id: string, filtros?: FiltroPoemas) =>
-    requisitarJson<PoemasPaginadosResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas${montarQuery({
-        pagina: filtros?.pagina,
-        limite: filtros?.limite,
-        busca: filtros?.busca,
-        ano: filtros?.ano,
-        com_obra: filtros?.com_obra,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<PoemasPaginadosResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas${montarQuery({
+            pagina: filtros?.pagina,
+            limite: filtros?.limite,
+            busca: filtros?.busca,
+            ano: filtros?.ano,
+            com_obra: filtros?.com_obra,
+          })}`
+        ),
+      () => vitrineApi.listarPoemas(id, filtros)
     ),
 
   obterPoema: (id: string, poemaId: string) =>
-    requisitarJson<PoemaDetalhe>(
-      `/acervos/${encodeURIComponent(id)}/poemas/${encodeURIComponent(poemaId)}`
+    despachar(
+      () =>
+        requisitarJson<PoemaDetalhe>(
+          `/acervos/${encodeURIComponent(id)}/poemas/${encodeURIComponent(poemaId)}`
+        ),
+      () => vitrineApi.obterPoema(id, poemaId)
     ),
 
   carregarImagemPoema: (id: string, poemaId: string) =>
-    requisitarImagemObjeto(
-      `/acervos/${encodeURIComponent(id)}/poemas/${encodeURIComponent(poemaId)}/imagem`
+    despachar(
+      () =>
+        requisitarImagemObjeto(
+          `/acervos/${encodeURIComponent(id)}/poemas/${encodeURIComponent(poemaId)}/imagem`
+        ),
+      () => vitrineApi.carregarImagemPoema(id, poemaId)
     ),
 
   obterLexicoPoemas: (id: string, params?: { sem_stopwords?: boolean; top_n?: number }) =>
-    requisitarJson<LexicoResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas/lexico${montarQuery({
-        sem_stopwords: params?.sem_stopwords,
-        top_n: params?.top_n,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<LexicoResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas/lexico${montarQuery({
+            sem_stopwords: params?.sem_stopwords,
+            top_n: params?.top_n,
+          })}`
+        ),
+      () => vitrineApi.obterLexicoPoemas(id, params)
     ),
 
   obterMorfologiaPoemas: (id: string, params?: { sem_stopwords?: boolean; top_tracos?: number }) =>
-    requisitarJson<MorfologiaResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas/morfologia${montarQuery({
-        sem_stopwords: params?.sem_stopwords,
-        top_tracos: params?.top_tracos,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<MorfologiaResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas/morfologia${montarQuery({
+            sem_stopwords: params?.sem_stopwords,
+            top_tracos: params?.top_tracos,
+          })}`
+        ),
+      () => vitrineApi.obterMorfologiaPoemas(id, params)
     ),
 
   obterGrafoPoemas: (
     id: string,
     params?: { origem?: string; destino?: string; raiz?: string; peso_min?: number; max_nos?: number }
   ) =>
-    requisitarJson<GrafoResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas/grafo${montarQuery({
-        origem: params?.origem,
-        destino: params?.destino,
-        raiz: params?.raiz,
-        peso_min: params?.peso_min,
-        max_nos: params?.max_nos,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<GrafoResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas/grafo${montarQuery({
+            origem: params?.origem,
+            destino: params?.destino,
+            raiz: params?.raiz,
+            peso_min: params?.peso_min,
+            max_nos: params?.max_nos,
+          })}`
+        ),
+      () => vitrineApi.obterGrafoPoemas(id, params)
     ),
 
   obterAvaliacaoClassificador: (id: string, conjunto: 'teste' | 'validacao' = 'teste') =>
-    requisitarJson<AvaliacaoClassificadorResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas/classificador/avaliacao${montarQuery({ conjunto })}`
+    despachar(
+      () =>
+        requisitarJson<AvaliacaoClassificadorResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas/classificador/avaliacao${montarQuery({ conjunto })}`
+        ),
+      () => vitrineApi.obterAvaliacaoClassificador(id, conjunto)
     ),
 
   predizerBertimbau: (id: string, texto: string) =>
-    requisitarJson<PredicaoBertimbauResponse>(
-      `/acervos/${encodeURIComponent(id)}/poemas/classificador/predizer`,
-      { method: 'POST', body: JSON.stringify({ texto }) }
+    despachar(
+      () =>
+        requisitarJson<PredicaoBertimbauResponse>(
+          `/acervos/${encodeURIComponent(id)}/poemas/classificador/predizer`,
+          { method: 'POST', body: JSON.stringify({ texto }) }
+        ),
+      () => vitrineApi.predizerBertimbau(id, texto)
     ),
 
   executarPipelinePoemas: (id: string, payload: ParametrosPoemasEstudio) =>
-    requisitarJson<ExecutarPoemasEstudioResponse>(
-      `/acervos/${encodeURIComponent(id)}/estudio/poemas/executar`,
-      { method: 'POST', body: JSON.stringify(payload) },
-      30000
+    despachar(
+      () =>
+        requisitarJson<ExecutarPoemasEstudioResponse>(
+          `/acervos/${encodeURIComponent(id)}/estudio/poemas/executar`,
+          { method: 'POST', body: JSON.stringify(payload) },
+          30000
+        ),
+      () => vitrineApi.executarPipelinePoemas(id, payload)
     ),
 
   listarCartas: (id: string, filtros?: FiltroCartas) =>
-    requisitarJson<CartasPaginadasResponse>(
-      `/acervos/${encodeURIComponent(id)}/cartas${montarQuery({
-        pagina: filtros?.pagina,
-        limite: filtros?.limite,
-        remetente: filtros?.remetente,
-        destinatario: filtros?.destinatario,
-        tipo: filtros?.tipo,
-        ano_inicio: filtros?.ano_inicio,
-        ano_fim: filtros?.ano_fim,
-        busca: filtros?.busca,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<CartasPaginadasResponse>(
+          `/acervos/${encodeURIComponent(id)}/cartas${montarQuery({
+            pagina: filtros?.pagina,
+            limite: filtros?.limite,
+            remetente: filtros?.remetente,
+            destinatario: filtros?.destinatario,
+            tipo: filtros?.tipo,
+            ano_inicio: filtros?.ano_inicio,
+            ano_fim: filtros?.ano_fim,
+            busca: filtros?.busca,
+          })}`
+        ),
+      () => vitrineApi.listarCartas(id, filtros)
     ),
 
   obterEstatisticasCartas: (id: string) =>
-    requisitarJson<EstatisticasCartasResponse>(`/acervos/${encodeURIComponent(id)}/cartas/estatisticas`),
+    despachar(
+      () =>
+        requisitarJson<EstatisticasCartasResponse>(
+          `/acervos/${encodeURIComponent(id)}/cartas/estatisticas`
+        ),
+      () => vitrineApi.obterEstatisticasCartas(id)
+    ),
 
   obterRedeCartas: (id: string, params?: { peso_min?: number; max_nos?: number }) =>
-    requisitarJson<GrafoResponse>(
-      `/acervos/${encodeURIComponent(id)}/cartas/rede${montarQuery({
-        peso_min: params?.peso_min,
-        max_nos: params?.max_nos,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<GrafoResponse>(
+          `/acervos/${encodeURIComponent(id)}/cartas/rede${montarQuery({
+            peso_min: params?.peso_min,
+            max_nos: params?.max_nos,
+          })}`
+        ),
+      () => vitrineApi.obterRedeCartas(id, params)
     ),
 
   obterOcrCarta: (id: string, idDoc: string) =>
-    requisitarJson<InspecaoCartaOcr>(
-      `/acervos/${encodeURIComponent(id)}/cartas/${encodeURIComponent(idDoc)}/ocr`
+    despachar(
+      () =>
+        requisitarJson<InspecaoCartaOcr>(
+          `/acervos/${encodeURIComponent(id)}/cartas/${encodeURIComponent(idDoc)}/ocr`
+        ),
+      () => vitrineApi.obterOcrCarta(id, idDoc)
     ),
 
   carregarImagemCarta: (id: string, idDoc: string, arquivo: string) =>
-    requisitarImagemObjeto(
-      `/acervos/${encodeURIComponent(id)}/cartas/${encodeURIComponent(idDoc)}/imagem/${encodeURIComponent(arquivo)}`
+    despachar(
+      () =>
+        requisitarImagemObjeto(
+          `/acervos/${encodeURIComponent(id)}/cartas/${encodeURIComponent(idDoc)}/imagem/${encodeURIComponent(arquivo)}`
+        ),
+      () => vitrineApi.carregarImagemCarta(id, idDoc, arquivo)
     ),
 
   listarObras: (id: string, filtros?: FiltroObras) =>
-    requisitarJson<ObrasPaginadasResponse>(
-      `/acervos/${encodeURIComponent(id)}/obras${montarQuery({
-        pagina: filtros?.pagina,
-        limite: filtros?.limite,
-        decada: filtros?.decada,
-        tecnica: filtros?.tecnica,
-        tema: filtros?.tema,
-        cor: filtros?.cor,
-        busca: filtros?.busca,
-      })}`
+    despachar(
+      () =>
+        requisitarJson<ObrasPaginadasResponse>(
+          `/acervos/${encodeURIComponent(id)}/obras${montarQuery({
+            pagina: filtros?.pagina,
+            limite: filtros?.limite,
+            decada: filtros?.decada,
+            tecnica: filtros?.tecnica,
+            tema: filtros?.tema,
+            cor: filtros?.cor,
+            busca: filtros?.busca,
+          })}`
+        ),
+      () => vitrineApi.listarObras(id, filtros)
     ),
 
   obterPaletasObras: (id: string) =>
-    requisitarJson<PaletasObrasResponse>(`/acervos/${encodeURIComponent(id)}/obras/paletas`),
+    despachar(
+      () =>
+        requisitarJson<PaletasObrasResponse>(`/acervos/${encodeURIComponent(id)}/obras/paletas`),
+      () => vitrineApi.obterPaletasObras(id)
+    ),
 
   obterObra: (id: string, obraId: string) =>
-    requisitarJson<ObraDetalhe>(`/acervos/${encodeURIComponent(id)}/obras/${encodeURIComponent(obraId)}`),
+    despachar(
+      () =>
+        requisitarJson<ObraDetalhe>(
+          `/acervos/${encodeURIComponent(id)}/obras/${encodeURIComponent(obraId)}`
+        ),
+      () => vitrineApi.obterObra(id, obraId)
+    ),
 
   carregarImagemObra: (id: string, obraId: string) =>
-    requisitarImagemObjeto(`/acervos/${encodeURIComponent(id)}/obras/${encodeURIComponent(obraId)}/imagem`),
+    despachar(
+      () =>
+        requisitarImagemObjeto(
+          `/acervos/${encodeURIComponent(id)}/obras/${encodeURIComponent(obraId)}/imagem`
+        ),
+      () => vitrineApi.carregarImagemObra(id, obraId)
+    ),
 
   extrairPaletaImagem: (
     id: string,
     arquivo: File,
     metodo: 'kmeans' | 'meanshift' | 'hsv' = 'kmeans',
     nCores?: number
-  ) => {
-    const form = new FormData()
-    form.append('arquivo', arquivo)
-    form.append('metodo', metodo)
-    if (nCores !== undefined) form.append('n_cores', String(nCores))
-    return requisitarJson<ExtracaoPaletaResponse>(
-      `/acervos/${encodeURIComponent(id)}/estudio/cores/extrair`,
-      { method: 'POST', body: form },
-      30000
-    )
-  },
+  ) =>
+    despachar(
+      () => {
+        const form = new FormData()
+        form.append('arquivo', arquivo)
+        form.append('metodo', metodo)
+        if (nCores !== undefined) form.append('n_cores', String(nCores))
+        return requisitarJson<ExtracaoPaletaResponse>(
+          `/acervos/${encodeURIComponent(id)}/estudio/cores/extrair`,
+          { method: 'POST', body: form },
+          30000
+        )
+      },
+      () => vitrineApi.extrairPaletaImagem(id, arquivo, metodo, nCores)
+    ),
 
   obterStatusMusicalizacao: (id: string) =>
-    requisitarJson<StatusMusicalizacaoResponse>(
-      `/acervos/${encodeURIComponent(id)}/musicalizacao/status`
+    despachar(
+      () =>
+        requisitarJson<StatusMusicalizacaoResponse>(
+          `/acervos/${encodeURIComponent(id)}/musicalizacao/status`
+        ),
+      () => vitrineApi.obterStatusMusicalizacao(id)
     ),
 }

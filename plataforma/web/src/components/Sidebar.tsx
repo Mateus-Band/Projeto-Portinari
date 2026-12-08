@@ -35,6 +35,7 @@ export default function Sidebar() {
     acervo,
     selecionarAcervo,
     apiOnline,
+    modoVitrine,
     erroAuth,
     tokenAtivo,
     setDialogoTokenAberto,
@@ -76,12 +77,16 @@ export default function Sidebar() {
     ? 'bg-amber-400'
     : apiOnline
       ? 'bg-emerald-400'
-      : 'bg-amber-400'
+      : modoVitrine
+        ? 'bg-sky-400'
+        : 'bg-amber-400'
   const rotuloApi = erroAuth
     ? 'Autenticação necessária (401)'
     : apiOnline
-      ? 'API local conectada (:8000)'
-      : 'Prévia local (API :8000 offline)'
+      ? 'API conectada'
+      : modoVitrine
+        ? 'Vitrine estática (amostra pública)'
+        : 'Prévia local (API :8000 offline)'
 
   const classeLink = ({ isActive }: { isActive: boolean }) =>
     [
@@ -374,45 +379,49 @@ export default function Sidebar() {
                 {rotuloApi}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setDialogoTokenAberto(true)}
-              aria-label="Configurar token de acesso"
-              title="Token Bearer da API"
-              className={[
-                'inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white',
-                erroAuth ? 'text-amber-300' : tokenAtivo ? 'text-emerald-300' : 'text-marinho-suave',
-              ].join(' ')}
-            >
-              <KeyRound size={15} />
-            </button>
+            {(!modoVitrine || erroAuth) && (
+              <button
+                type="button"
+                onClick={() => setDialogoTokenAberto(true)}
+                aria-label="Configurar token de acesso"
+                title="Token Bearer da API"
+                className={[
+                  'inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-white/10 hover:text-white',
+                  erroAuth ? 'text-amber-300' : tokenAtivo ? 'text-emerald-300' : 'text-marinho-suave',
+                ].join(' ')}
+              >
+                <KeyRound size={15} />
+              </button>
+            )}
           </div>
         ) : (
           <div className="border-t border-marinho-borda px-4 py-3 text-xs text-marinho-suave">
             <p className="flex items-center gap-2 font-medium text-slate-200">
               <Database size={14} />
-              Ambiente {apiOnline ? 'conectado' : 'local'}
+              {apiOnline ? 'Ambiente conectado' : modoVitrine ? 'Modo vitrine' : 'Ambiente local'}
             </p>
             <p className="mt-1.5 flex items-center gap-2">
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${corPontoApi}`} />
               <span>{rotuloApi}</span>
             </p>
             <div className="mt-2.5 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setDialogoTokenAberto(true)}
-                className={[
-                  'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors',
-                  erroAuth
-                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                    : tokenAtivo
-                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-                      : 'border-marinho-borda bg-marinho-card text-marinho-suave hover:text-white',
-                ].join(' ')}
-              >
-                <KeyRound size={12} />
-                {tokenAtivo ? 'Token ativo' : 'Token'}
-              </button>
+              {(!modoVitrine || erroAuth) && (
+                <button
+                  type="button"
+                  onClick={() => setDialogoTokenAberto(true)}
+                  className={[
+                    'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    erroAuth
+                      ? 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      : tokenAtivo
+                        ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+                        : 'border-marinho-borda bg-marinho-card text-marinho-suave hover:text-white',
+                  ].join(' ')}
+                >
+                  <KeyRound size={12} />
+                  {tokenAtivo ? 'Token ativo' : 'Token'}
+                </button>
+              )}
               {(!apiOnline || erroAuth) && (
                 <button
                   type="button"

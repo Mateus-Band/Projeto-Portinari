@@ -1,0 +1,1 @@
+{"conjunto":"validacao","disponivel":true,"total_amostras":67,"acuracia":0.970149,"precisao":0.954545,"revocacao":0.954545,"f1":0.954545,"matriz_confusao":{"tp":21,"tn":44,"fp":1,"fn":1}}

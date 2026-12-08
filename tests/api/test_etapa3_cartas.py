@@ -283,3 +283,37 @@ def test_cartas_auth_token_obrigatorio(
         assert (
             client.get(rota, headers={"Authorization": "Bearer segredo-etapa3"}).status_code == 200
         )
+
+
+def test_imagem_carta_em_subpasta_e_status_modelos(
+    acervo_cartas_tmp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    imagens_dir = acervo_cartas_tmp / "acervos" / "portinari" / "correspondencias" / "imagens"
+    subpasta = imagens_dir / "Documentos_digitados" / "digitado"
+    subpasta.mkdir(parents=True)
+    shutil.move(str(imagens_dir / "pag1.jpg"), str(subpasta / "pag1.jpg"))
+
+    monkeypatch.setenv("PORTINARI_DATA_DIR", str(acervo_cartas_tmp))
+    monkeypatch.setenv("PORTINARI_ENV", "dev")
+    monkeypatch.setenv("PORTINARI_AUTH_MODE", "none")
+    client = TestClient(criar_app())
+
+    resp_status = client.get("/api/v1/acervos/portinari/status-modelos")
+    assert resp_status.status_code == 200
+    assert resp_status.json()["imagens_cartas"] is True
+
+    resp_img = client.get("/api/v1/acervos/portinari/cartas/CO_0001/imagem/pag1.jpg")
+    assert resp_img.status_code == 200
+    assert resp_img.headers["content-type"].startswith("image/jpeg")
+    assert resp_img.headers.get("cache-control") == "private, no-store"
+    assert resp_img.content.startswith(b"\xff\xd8")
+
+    resp_traversal = client.get(
+        "/api/v1/acervos/portinari/cartas/CO_0001/imagem/%2e%2e%2fmanifesto.json"
+    )
+    assert resp_traversal.status_code == 400
+
+    resp_subcaminho = client.get(
+        "/api/v1/acervos/portinari/cartas/CO_0001/imagem/Documentos_digitados/digitado/pag1.jpg"
+    )
+    assert resp_subcaminho.status_code == 400
